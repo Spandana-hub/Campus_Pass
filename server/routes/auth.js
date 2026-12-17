@@ -1,24 +1,11 @@
 ﻿import { Router } from 'express'
 import { rateLimit } from 'express-rate-limit'
-import cookieParser from 'cookie-parser'
+
 import { authenticate, allow, cookie } from '../middleware/auth.js'
 import * as auth from '../controllers/auth.js'
 import User from '../models/User.js'
 
 const router = Router()
-router.use(cookieParser())
-router.use((req, res, next) => {
-  res.set('Cache-Control', 'no-store')
-  if (
-    req.method !== 'GET' &&
-    (req.headers.origin !==
-      (process.env.CLIENT_URL || 'http://localhost:5173') ||
-      !req.is('application/json') ||
-      req.get('X-CampusPass') !== '1')
-  )
-    return res.status(403).json({ error: 'Invalid request origin or headers.' })
-  next()
-})
 const limit = rateLimit({
   windowMs: 900000,
   limit: 40,

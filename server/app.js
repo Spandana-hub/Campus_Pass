@@ -1,4 +1,6 @@
-﻿import auth from './routes/auth.js'
+﻿import cookieParser from 'cookie-parser'
+import passes from './routes/outpasses.js'
+import auth from './routes/auth.js'
 import express from 'express'
 import helmet from 'helmet'
 import cors from 'cors'
@@ -25,7 +27,21 @@ app.get('/api/health', (req, res) => {
     })
 })
 
+app.use(cookieParser())
+app.use((req, res, next) => {
+  res.set('Cache-Control', 'no-store')
+  if (
+    req.method !== 'GET' &&
+    (req.headers.origin !==
+      (process.env.CLIENT_URL || 'http://localhost:5173') ||
+      !req.is('application/json') ||
+      req.get('X-CampusPass') !== '1')
+  )
+    return res.status(403).json({ error: 'Invalid request origin or headers.' })
+  next()
+})
 app.use('/api/auth', auth)
+app.use('/api/outpasses', passes)
 app.use((req, res) => res.status(404).json({ error: 'Route not found' }))
 app.use((error, req, res, next) => {
   if (error.code === 11000)
