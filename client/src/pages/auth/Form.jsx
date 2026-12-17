@@ -1,0 +1,183 @@
+﻿import React, { useState, useContext } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Auth } from '../../context/Auth'
+import { api } from '../../services/api'
+
+const pages = {
+  login: ['Sign in', 'email', 'password'],
+  register: [
+    'Student registration',
+    'name',
+    'enrollmentNumber',
+    'hostel',
+    'roomNumber',
+    'email',
+    'password',
+    'confirmPassword',
+  ],
+  'verify-otp': ['Verify your email', 'email', 'code'],
+  'forgot-password': ['Recover your account', 'email'],
+  'reset-password': [
+    'Choose a new password',
+    'email',
+    'code',
+    'password',
+    'confirmPassword',
+  ],
+}
+const labels = {
+  name: 'Full name',
+  enrollmentNumber: 'Enrollment number',
+  hostel: 'Hostel name',
+  roomNumber: 'Room number',
+  email: 'Email address',
+  code: 'Six-digit code',
+  password: 'Password',
+  confirmPassword: 'Confirm password',
+}
+
+export default function Form({ page }) {
+  const { state } = useLocation()
+  const navigate = useNavigate()
+  const { refresh } = useContext(Auth)
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState(state?.message)
+  const [title, ...fields] = pages[page]
+  const login = page === 'login'
+  async function submit(event) {
+    event.preventDefault()
+    const data = Object.fromEntries(new FormData(event.currentTarget))
+    const action = event.nativeEvent.submitter?.value || page
+    setBusy(true)
+    setMessage('')
+    try {
+      if (
+        action === page &&
+        data.confirmPassword &&
+        data.password !== data.confirmPassword
+      )
+        throw Error('Passwords must match.')
+      if (
+        action === page &&
+        data.password &&
+        new TextEncoder().encode(data.password).length > 72
+      )
+        throw Error('Password exceeds 72 bytes.')
+      const result = await api(
+        action,
+        action === page ? data : { email: data.email },
+      )
+      if (action !== page) return setMessage(result.message)
+      if (login) {
+        const user = await refresh()
+        return navigate('/' + user.role, { replace: true })
+      }
+      const next =
+        { register: 'verify-otp', 'forgot-password': 'reset-password' }[page] ||
+        'login'
+      navigate('/' + next, {
+        state: { email: data.email, message: result.message },
+      })
+    } catch (err) {
+      setMessage(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <section>
+      <small>HOSTEL OUTPASS MANAGEMENT</small>
+      <h1>{title}</h1>
+      <form onSubmit={submit}>
+        {login && (
+          <fieldset>
+            {['student', 'warden', 'guard'].map((role) => (
+              <label key={role}>
+                <input
+                  type="radio"
+                  name="role"
+                  value={role}
+                  defaultChecked={role === (state?.role || 'student')}
+                />
+                {role === 'guard' ? 'Security' : role}
+              </label>
+            ))}
+          </fieldset>
+        )}
+        {fields.map((key) => {
+          const secret = /password/i.test(key)
+          return (
+            <label key={key}>
+              {labels[key]}
+              <input
+                name={key}
+                required
+                type={secret ? 'password' : key === 'email' ? 'email' : 'text'}
+                defaultValue={key === 'email' ? state?.email : undefined}
+                autoComplete={
+                  secret
+                    ? login
+                      ? 'current-password'
+                      : 'new-password'
+                    : key === 'code'
+                      ? 'one-time-code'
+                      : undefined
+                }
+                minLength={secret && !login ? 10 : 1}
+                maxLength={
+                  { email: 254, enrollmentNumber: 32, roomNumber: 16, code: 6 }[
+                    key
+                  ] || 80
+                }
+                pattern={
+                  key === 'code'
+                    ? '[0-9]{6}'
+                    : key === 'enrollmentNumber'
+                      ? '[A-Za-z0-9\\-]+'
+                      : !secret
+                        ? '.*\\S.*'
+                        : undefined
+                }
+              />
+            </label>
+          )
+        })}
+        {!login && fields.includes('password') && (
+          <p>Use at least 10 characters.</p>
+        )}
+        {message && <p role="status">{message}</p>}
+        <button disabled={busy}>
+          {busy
+            ? 'Please wait…'
+            : login
+              ? 'Sign in'
+              : page === 'register'
+                ? 'Create account'
+                : page === 'forgot-password'
+                  ? 'Send code'
+                  : 'Continue'}
+        </button>
+        {fields.includes('code') && (
+          <button
+            className="quiet"
+            disabled={busy}
+            formNoValidate
+            value={page === 'verify-otp' ? 'resend-otp' : 'forgot-password'}
+          >
+            Resend code
+          </button>
+        )}
+      </form>
+      <nav>
+        {login ? (
+          <>
+            <Link to="/register">Register as a student</Link>
+            <Link to="/forgot-password">Forgot password?</Link>
+          </>
+        ) : (
+          <Link to="/login">Back to sign in</Link>
+        )}
+      </nav>
+    </section>
+  )
+}
