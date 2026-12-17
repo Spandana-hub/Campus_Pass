@@ -1,0 +1,25 @@
+import express from 'express'
+import helmet from 'helmet'
+import cors from 'cors'
+import mongoose from 'mongoose'
+
+const app = express()
+app.use(helmet())
+app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173', credentials: true }))
+app.use(express.json({ limit: '16kb' }))
+
+app.get('/api/health', (req, res) => {
+  const connected = mongoose.connection.readyState === 1
+  res.set('Cache-Control', 'no-store').status(connected ? 200 : 503).json({
+    api: 'online',
+    database: connected ? 'connected' : 'unavailable'
+  })
+})
+
+app.use((req, res) => res.status(404).json({ error: 'Route not found' }))
+app.use((error, req, res, next) => {
+  const status = error.status || 500
+  res.status(status).json({ error: status >= 500 ? 'Server error' : 'Invalid request' })
+})
+
+export default app
