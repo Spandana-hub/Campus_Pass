@@ -1,0 +1,97 @@
+﻿import test from 'node:test'
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import mongoose from 'mongoose'
+import app from '../app.js'
+import OTP from '../models/OTP.js'
+import User from '../models/User.js'
+
+test('student verification, access controls and recovery', async (t) => {
+  Object.assign(process.env, {
+    NODE_ENV: 'test',
+    EMAIL_MODE: 'console',
+    JWT_SECRET: randomUUID(),
+    OTP_SECRET: randomUUID(),
+    CLIENT_URL: 'http://localhost:5173',
+    EMAIL_DOMAIN: '',
+  })
+  await mongoose.connect(
+    'mongodb://127.0.0.1:27017/campuspass_test_' + randomUUID(),
+  )
+  t.after(async () => {
+    await mongoose.connection.dropDatabase()
+    await mongoose.disconnect()
+  })
+  await Promise.all([User.init(), OTP.init()])
+  let code
+  t.mock.method(console, 'info', (...args) => {
+    code = args.at(-1)
+  })
+  const server = app.listen(0, '127.0.0.1')
+  await new Promise((resolve) => server.once('listening', resolve))
+  t.after(() => server.close())
+  let cookie = ''
+  async function request(path, status, body, origin = process.env.CLIENT_URL) {
+    const response = await fetch(
+      'http://127.0.0.1:' + server.address().port + '/api/auth/' + path,
+      {
+        method: body ? 'POST' : 'GET',
+        headers: {
+          origin,
+          cookie,
+          'Content-Type': 'application/json',
+          'X-CampusPass': '1',
+        },
+        body: JSON.stringify(body),
+      },
+    )
+    assert.equal(response.status, status, path)
+    if (path === 'login' && status === 200) {
+      const header = response.headers.get('set-cookie')
+      assert.match(header, /HttpOnly/)
+      cookie = header.split(';')[0]
+    }
+    const data = await response.json()
+    assert.ok(!data.passwordHash && !data.code && !data.token)
+    return data
+  }
+  const email = 'student@example.test'
+  const password = randomUUID()
+  const body = {
+    email,
+    password,
+    confirmPassword: password,
+    role: 'warden',
+    name: 'Test Student',
+    hostel: 'Hostel A',
+    roomNumber: '1',
+    enrollmentNumber: 'TEST-01',
+  }
+  await request('register', 403, body, 'https://example.org')
+  await request('register', 202, body)
+  await request('resend-otp', 429, { email })
+  await request('verify-otp', 400, { email, code: '000000' })
+  await OTP.updateOne({ email }, { expiresAt: new Date(0) })
+  await request('verify-otp', 400, { email, code })
+  await OTP.deleteMany({ email })
+  await request('register', 202, body)
+  await request('verify-otp', 201, { email, code })
+  await request('verify-otp', 400, { email, code })
+  await request('register', 409, body)
+  await request('login', 401, body)
+  body.role = 'student'
+  await request('login', 200, body)
+  assert.equal((await request('me', 200)).role, 'student')
+  await request('portal/warden', 403)
+  await request('portal/guard', 403)
+  await request('portal/student', 200)
+  await request('forgot-password', 200, { email })
+  body.password = body.confirmPassword = randomUUID()
+  await request('reset-password', 400, { ...body, code: '000000' })
+  await request('reset-password', 200, { ...body, code })
+  await request('me', 401)
+  await request('login', 401, { ...body, password })
+  await request('login', 200, body)
+  await request('logout', 200, {})
+  await request('me', 401)
+})
