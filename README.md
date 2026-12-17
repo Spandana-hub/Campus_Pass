@@ -2,7 +2,7 @@
 
 CampusPass is a portfolio project for replacing paper hostel leave requests with student applications, warden decisions and verified gate movements.
 
-**Phase 2** includes verified student registration, password recovery and protected account pages for three roles. Applications, QR verification, notifications and analytics are planned.
+**Phase 3** includes verified accounts, student applications, warden reviews and scoped dashboards. Gate scanning, live updates and analytics are planned.
 
 ## Architecture
 
@@ -29,7 +29,7 @@ Copy-Item server/.env.example server/.env
 Copy-Item client/.env.example client/.env
 ```
 
-Start MongoDB Community locally on port 27017 or set MONGO_URI in server/.env to a MongoDB Atlas connection string with the campuspass database name. For Atlas, configure a database user and allow your development IP. Keep the URI private. The API creates User and OTP collections through Mongoose. A standalone MongoDB service is sufficient for this phase. Use a replica set when adding multi-document transactions in later phases.
+Start MongoDB Community locally on port 27017 or set MONGO_URI in server/.env to a MongoDB Atlas connection string with the campuspass database name. For Atlas, configure a database user and allow your development IP. Keep the URI private. The API creates User, OTP and Outpass collections through Mongoose. A standalone MongoDB service is sufficient for this phase. Use a replica set when adding multi-document transactions in later phases.
 
 Start the API and frontend in separate terminals from the root.
 
@@ -84,4 +84,24 @@ All paths below use /api/auth. POST requests require JSON, the configured browse
 | POST | /forgot-password, /reset-password | Request and consume a recovery code |
 | GET | /me, /portal/:role | Read own profile or verify role access |
 
-Production requires HTTPS, EMAIL_MODE=smtp, SMTP_HOST, SMTP_PORT, SMTP_FROM and any required SMTP_USER and SMTP_PASS. The local console mode is development only. Keep the frontend and API on the same site. The rate limiter is in memory and resets on restart. The integration test requires MongoDB on localhost port 27017 and creates and removes a unique test database. No real mail is sent.
+Production requires HTTPS, EMAIL_MODE=smtp, SMTP_HOST, SMTP_PORT, SMTP_FROM and any required SMTP_USER and SMTP_PASS. The local console mode is development only. Keep the frontend and API on the same site. The rate limiter is in memory and resets on restart. Each integration test requires MongoDB on localhost port 27017 and creates and removes a unique test database. No real mail is sent.
+
+
+## Phase 3 — Outpasses
+
+Use separate browser profiles for a student registered in Hostel A and the seeded warden. Choose New outpass, enter future travel times and submit. In Review requests, open the ID, enter optional remarks and confirm Approve or Reject. Refresh the student detail page to see the decision. An approved request can be revoked from History. Approval and revocation retain separate remarks and timestamps.
+
+| Method | Path | Access |
+| --- | --- | --- |
+| GET | /api/outpasses | Own records for students or assigned hostels for wardens |
+| GET | /api/outpasses/:id | Same scope, using the public CP identifier |
+| POST | /api/outpasses | Students submit departureDate, returnDate, purpose and destination |
+| PATCH | /api/outpasses/:id/status | Wardens send status (approved, rejected or revoked) and optional remarks |
+
+Use the same cookie, JSON, Origin and X-CampusPass protections as authentication for writes. Dates use UTC ISO strings from toISOString(). The browser displays local time and the API computes duration in minutes. Pending and approved trips block overlapping dates. Back-to-back intervals are allowed.
+
+The Outpass model keeps movement separate from approval. An embedded audit array records each successful change in the same atomic document write. An update must match the assigned hostel and expected previous status. Revoking permission preserves any outside movement state for later entry. No QR tokens exist in this phase.
+
+Run a single API process. A per-student in-memory guard serializes the overlap check and creation by rejecting simultaneous submissions. Multiple API instances would need database-level coordination. Lists are filtered in the browser after server authorization, which suits small demo datasets. Counts update on navigation or Refresh. Gate movements and notifications arrive in later phases.
+
+Run npm.cmd --prefix server test with local MongoDB running. The outpass test creates temporary accounts in a disposable database, exercises permissions, overlapping applications, simultaneous submissions and approvals, rejection, revocation and audit history, then removes that database.

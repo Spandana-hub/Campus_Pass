@@ -1,4 +1,5 @@
-﻿import React, { useContext, useState } from 'react'
+﻿import Dashboard from './pages/Dashboard'
+import React, { useContext, useState } from 'react'
 import { BrowserRouter, Routes, Route, Link, Navigate } from 'react-router-dom'
 import { Auth, AuthProvider } from './context/Auth'
 import Form from './pages/auth/Form'
@@ -19,6 +20,7 @@ function Portal({ role }) {
     }
     setUser(null)
   }
+  if (role !== 'guard') return <Dashboard {...{ user, logout, error }} />
   return (
     <section>
       <small>{role.toUpperCase()} PORTAL</small>
@@ -83,7 +85,7 @@ export default function App() {
             {roles.map((role) => (
               <Route
                 key={role}
-                path={'/' + role}
+                path={'/' + role + '/*'}
                 element={<Portal role={role} />}
               />
             ))}
