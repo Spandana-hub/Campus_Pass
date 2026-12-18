@@ -1,4 +1,5 @@
-﻿import Dashboard from './pages/Dashboard'
+import Gate from './pages/Gate'
+import Dashboard from './pages/Dashboard'
 import React, { useContext, useState } from 'react'
 import { BrowserRouter, Routes, Route, Link, Navigate } from 'react-router-dom'
 import { Auth, AuthProvider } from './context/Auth'
@@ -21,23 +22,8 @@ function Portal({ role }) {
     setUser(null)
   }
   if (role !== 'guard') return <Dashboard {...{ user, logout, error }} />
-  return (
-    <section>
-      <small>{role.toUpperCase()} PORTAL</small>
-      <h1>Welcome, {user.name}</h1>
-      <p>{user.email}</p>
-      <p>
-        {user.enrollmentNumber || user.employeeId} ·{' '}
-        {user.hostel
-          ? user.hostel + ' / Room ' + user.roomNumber
-          : user.assignedHostels.join(', ') || 'Campus security'}
-      </p>
-      {error && <p>{error}</p>}
-      <button onClick={logout}>Sign out</button>
-    </section>
-  )
+  return <Gate {...{ user, logout, error }} />
 }
-
 function Home() {
   const { user } = useContext(Auth)
   if (user) return <Navigate to={'/' + user.role} replace />

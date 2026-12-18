@@ -1,8 +1,8 @@
-﻿# CampusPass
+# CampusPass
 
 CampusPass is a portfolio project for replacing paper hostel leave requests with student applications, warden decisions and verified gate movements.
 
-**Phase 3** includes verified accounts, student applications, warden reviews and scoped dashboards. Gate scanning, live updates and analytics are planned.
+**Phase 4** includes verified accounts, student applications, warden reviews, gate scanning and movement records. Live updates and analytics are planned.
 
 ## Architecture
 
@@ -100,8 +100,28 @@ Use separate browser profiles for a student registered in Hostel A and the seede
 
 Use the same cookie, JSON, Origin and X-CampusPass protections as authentication for writes. Dates use UTC ISO strings from toISOString(). The browser displays local time and the API computes duration in minutes. Pending and approved trips block overlapping dates. Back-to-back intervals are allowed.
 
-The Outpass model keeps movement separate from approval. An embedded audit array records each successful change in the same atomic document write. An update must match the assigned hostel and expected previous status. Revoking permission preserves any outside movement state for later entry. No QR tokens exist in this phase.
+The Outpass model keeps movement separate from approval. An embedded audit array records each successful change in the same atomic document write. An update must match the assigned hostel and expected previous status. Revoking permission preserves any outside movement state for later entry. See Phase 4 for gate verification.
 
-Run a single API process. A per-student in-memory guard serializes the overlap check and creation by rejecting simultaneous submissions. Multiple API instances would need database-level coordination. Lists are filtered in the browser after server authorization, which suits small demo datasets. Counts update on navigation or Refresh. Gate movements and notifications arrive in later phases.
+Run a single API process. A per-student in-memory guard serializes the overlap check and creation by rejecting simultaneous submissions. Multiple API instances would need database-level coordination. Lists are filtered in the browser after server authorization, which suits small demo datasets. Counts update on navigation or Refresh. Notifications arrive in Phase 5.
 
 Run npm.cmd --prefix server test with local MongoDB running. The outpass test creates temporary accounts in a disposable database, exercises permissions, overlapping applications, simultaneous submissions and approvals, rejection, revocation and audit history, then removes that database.
+
+
+## Phase 4 — Gate verification
+
+1. Submit a trip starting a few minutes from now and approve it as the assigned warden. Use separate browser profiles to keep sessions independent.
+2. Open the approved student record and choose Generate exit QR. Only present the code to the guard. Exit confirmation is permitted from departure up to (excluding) expected return.
+3. Sign in through Security with guard@campuspass.test and the local GUARD_PASSWORD. Scan using a camera on localhost or HTTPS, or paste the manual code from the student ticket. Compare the preview with the physical student ID. A QR code alone cannot establish identity.
+4. Confirm exit, refresh the student record and generate a new entry QR. Confirm entry using the same guard flow. Late returns remain valid and are marked late. Revocation invalidates the current code. A student already outside can generate a fresh return code.
+
+| Method | Endpoint | Behavior |
+| --- | --- | --- |
+| POST | /api/outpasses/:id/qr | Owner sends purpose exit or entry. Returns image, manual token and expiry. |
+| POST | /api/guard/verify-qr | Guard sends token to preview, then token and confirm=true to revalidate and record. |
+| GET | /api/guard/summary | Guard's confirmation count, latest ten movements and five recent failures. |
+
+Each code contains 32 random bytes encoded as base64url. MongoDB keeps SHA-256 hashes. Only the active hash is eligible, and a new code supersedes the previous one. Each expires after five minutes. The student view can still display an invalidated image until refreshed. The server checks every scan.
+
+Token history and movements are embedded in the outpass. MongoDB checks identity, token, time and movement state in the same conditional update that consumes the token, records the movement and appends audit events. Only one concurrent confirmation can match. A partial unique index prevents two outside trips for one student. Failed checks use GateFailure records, including attempts without an identifiable outpass. No replica set is required for these single-document writes.
+
+The integration test covers replacements, expiry, early exit, simultaneous scans, revoked codes, invalid sequences and late re-entry. Run npm.cmd --prefix server test with MongoDB running. Embedded history grows with replacements and should be bounded or archived before large-scale use.

@@ -1,4 +1,5 @@
-﻿import React, { useEffect, useState } from 'react'
+import { Ticket } from './Gate'
+import React, { useEffect, useState } from 'react'
 import { Link, NavLink, useNavigate, useParams } from 'react-router-dom'
 import { request } from '../services/api'
 import Apply, { duration } from './Apply'
@@ -83,6 +84,9 @@ function Details({ pass, warden, refresh }) {
           </div>
         ))}
       </dl>
+      {!warden && (
+        <Ticket key={pass.status + pass.movementStatus} pass={pass} />
+      )}
       {warden && actions.length > 0 && (
         <>
           <label>
