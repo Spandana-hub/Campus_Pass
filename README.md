@@ -1,170 +1,198 @@
 # CampusPass
 
-CampusPass is a portfolio project for replacing paper hostel leave requests with student applications, warden decisions and verified gate movements.
+CampusPass is a local MERN portfolio project for managing hostel leave. It replaces a paper approval slip with a request, a recorded warden decision and two one-time gate checks. A warden can answer two different questions at a glance — who has permission to leave, and who is actually outside?
 
-**Phase 6** includes verified accounts, student applications, warden reviews, gate scanning and movement records. Dashboards update live and students and wardens have persistent notifications. Wardens can review analytics, movements and audit history.
+Use fictional student records for the demo. This project has no connection to an official college account system.
 
-## Architecture
+| Portal | What you can do |
+| --- | --- |
+| Student | Verify an account, request leave, track decisions, show an exit or return QR, read alerts and view personal movement history |
+| Warden | Review assigned hostels, approve, reject or revoke permission, check overdue trips and search movement and audit records |
+| Security | Scan a QR or enter a token, compare student details with an ID card, confirm a movement and review your recent checks |
 
-```mermaid
-flowchart LR
-  React[React 19 + Vite] -->|/api/auth and /api/health| API[Node + Express 5]
-  API -->|Mongoose 9| DB[(MongoDB)]
-```
+## Run locally
 
-- `client/index.html` loads `src/main.jsx`. React renders `src/App.jsx` using plain CSS from `src/styles.css`.
-- `server/server.js` loads environment variables and starts an HTTP listener on loopback.
-- `server/app.js` defines middleware and routes. Keeping it separate lets tests use a random port.
-- `server/config/database.js` connects to MongoDB and retries failed initial connections after ten seconds.
-- `server/tests` contains Node tests.
+Use Node.js 24 with npm and MongoDB Community. The examples use PowerShell from the project root. On macOS or Linux use `npm` in place of `npm.cmd`. Chrome is needed only for the optional browser test.
 
-## Local setup
-
-Use Node 24 with npm. From the project root in PowerShell, run these commands on a fresh checkout. Skip the copy commands if you already have local configuration.
+### First installation
 
 ```powershell
+git clone https://github.com/Spandana-hub/Campus_Pass.git
+cd Campus_Pass
 npm.cmd --prefix server ci
 npm.cmd --prefix client ci
-Copy-Item server/.env.example server/.env
-Copy-Item client/.env.example client/.env
+npm.cmd --prefix server run setup
 ```
 
-Start MongoDB Community locally on port 27017 or set MONGO_URI in server/.env to a MongoDB Atlas connection string with the campuspass database name. For Atlas, configure a database user and allow your development IP. Keep the URI private. The API creates User, OTP and Outpass collections through Mongoose. A standalone MongoDB service is sufficient for this phase. Use a replica set when adding multi-document transactions in later phases.
+Setup creates `server/.env` from the example, generates independent signing and OTP secrets and two random staff passwords. It leaves existing settings untouched. The client uses local defaults without an environment file.
 
-Start the API and frontend in separate terminals from the root.
+### Start the services
+
+1. **MongoDB** — run the following in terminal one. If MongoDB responds on port 27017, the command exits successfully. Otherwise it launches the workspace copy of `mongod.exe` on Windows or `mongod` from PATH, storing data in the ignored `.mongodb/data` folder. The repository does not distribute MongoDB. Leave the terminal open if it started a database.
 
 ```powershell
+npm.cmd --prefix server run db
+```
+
+2. **API** — in terminal two, seed staff once and start the backend. The seed command skips existing staff and only runs in development. Keep this terminal visible for OTPs.
+
+```powershell
+npm.cmd --prefix server run seed
 npm.cmd --prefix server run dev
 ```
+
+3. **React** — in terminal three, start Vite.
 
 ```powershell
 npm.cmd --prefix client run dev
 ```
 
-Open http://localhost:5173 to choose a portal. Stop each process with Ctrl+C.
+Open [CampusPass](http://localhost:5173). The [health endpoint](http://localhost:5000/api/health) should return HTTP 200 and `database: connected`. A 503 means the API is reachable while Mongoose is disconnected. Initial connection failures retry after ten seconds. Stop processes you started with Ctrl+C.
+
+For Atlas, set `MONGO_URI` to a private connection string including a database name. Configure an Atlas database user and network access. Skip the local database startup for the app. Automated tests still require local MongoDB.
+
+## Demonstrate a complete trip
+
+Use separate browser profiles for the three roles. Tabs in one profile share a login cookie.
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Student | Register with a unique address such as learner@example.test | Choose at least ten characters |
+| Warden | warden@campuspass.test | WARDEN_PASSWORD in server/.env |
+| Guard | guard@campuspass.test | GUARD_PASSWORD in server/.env |
+
+1. Register a student in **Hostel A**, the demo warden's assigned hostel. Read the six-digit code from the API terminal. Console mode sends no email. Use the latest code within five minutes. Resend after one minute or restart registration after expiry.
+2. Sign in as the student and submit a trip starting two minutes from now with a later return. Check the duration. Open the warden portal and find the pending request or its notification.
+3. Open the pass, add remarks and approve. Check the student's updated status and bell. To test offline delivery, close the student's tab before making a decision and reopen it afterward.
+4. Near departure, generate an exit QR. In the guard portal, allow camera access on localhost or HTTPS. For a one-computer demo, expand **Manual verification code** and paste it into the guard form. Wait until departure to check the code.
+5. Compare the preview with the physical student ID and confirm exit. Rechecking that code should report that it has already been used. The student now appears outside.
+6. Generate a new entry QR and confirm the return. Look for both movements, the warden's analytics and the audit trail. To see a late return, wait until the expected return has passed before confirming entry.
+
+### Common setup issues
+
+- **No OTP email** — console delivery prints only in the backend terminal. Do not share that terminal or its logs.
+- **Database lock** — use the running database. Do not remove the lock file or start another process against the same data directory.
+- **Login or live connection fails** — check the API health endpoint and exact origins. Use localhost consistently. If Vite moves to a different port, free the configured port or update CLIENT_URL and restart the backend.
+- **No pending request** — compare the student's hostel spelling with the warden's assigned hostels. Check the history for an existing decision.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  UI[React and Vite] -->|fetch and HttpOnly cookie| HTTP[Express API]
+  HTTP -->|Mongoose| DB[(MongoDB)]
+  HTTP --> OTP[Console or SMTP]
+  HTTP -->|After writes| IO[Socket.IO on same server]
+  IO -->|Authorized room events| UI
+```
+
+React Router and Context handle navigation and session state. Plain CSS draws the charts. Node.js provides crypto, Express handles JSON requests, bcryptjs hashes passwords, jsonwebtoken signs sessions and Nodemailer supports optional SMTP. The server generates QR images with qrcode. The browser decodes frames locally using jsQR.
+
+| Location | Start here |
+| --- | --- |
+| [Client entry](client/src/App.jsx) | Routes, role checks and portal selection |
+| [Context](client/src/context) and [services](client/src/services) | Authentication, live reconnects and credentialed fetch |
+| [Pages](client/src/pages) | Forms, dashboards, QR display, scanning, inbox and reports |
+| [Server entry](server/server.js) and [app](server/app.js) | HTTP server, middleware and error handling |
+| [Routes](server/routes) and [controllers](server/controllers) | Access rules and business logic |
+| [Models](server/models) and [services](server/services) | Database schemas, OTPs, audit creation and real-time delivery |
+| [Scripts](server/scripts) and [tests](server/tests) | Local setup, demo users, browser checks and API tests |
+
+### Data model
+
+```mermaid
+erDiagram
+  USER ||--o{ OUTPASS : requests
+  USER ||--o{ NOTIFICATION : receives
+  OUTPASS ||--o{ QR_TOKEN : embeds
+  OUTPASS ||--o{ MOVEMENT : embeds
+  OUTPASS ||--o{ AUDIT_EVENT : embeds
+  OUTPASS ||--o{ PENDING_EVENT : embeds
+  OUTPASS o|--o{ GATE_FAILURE : identifies
+```
+
+- **User** stores unique email, student enrollment or staff ID, bcrypt hash, role, hostel assignments and session version. Public registration always creates a student.
+- **OTP** holds a pending registration or reset challenge by email and purpose. Codes use a keyed digest, five-attempt limit and explicit expiration. A TTL index cleans up old records. Successful verification consumes the challenge.
+- **Outpass** stores identity references, travel times, duration in minutes, destination, purpose, decisions and movements. All statuses share one collection. A pending request becomes approved or rejected. Revocation preserves the original decision and any exit record.
+- **Notification** stores one read state per user, outpass and event type. **GateFailure** stores failed checks separately, including scans that cannot be tied to an outpass. The failure schema is in [gate.js](server/controllers/gate.js).
+
+### Why a second scan fails
+
+The QR contains 32 random bytes encoded as an opaque string. Only hashes are persisted. Each ticket lasts five minutes. Generating a replacement supersedes the prior hash. The guard first previews the identity. Confirmation rechecks the active hash, expiry, movement sequence, student reference and exit authorization in the database write.
+
+The same conditional update clears the active hash, records token use, changes movement state and appends a movement, audit events and a pending notification event. Only one concurrent confirmation can succeed. A partial unique index allows one outside trip per student. This single-document design works with standalone MongoDB. One-time codes can be shared before use, so guards still need an identity check.
+
+Exit is allowed from departure until just before expected return. Entry requires an earlier exit. Late returns remain valid. Revocation invalidates the current code, but an outside student can generate a fresh entry ticket.
+
+### Live updates and reports
+
+Socket.IO validates the origin, signed cookie, account version and verification status. The server assigns private user rooms and warden hostel rooms. Successful changes trigger notification upserts. Outstanding events retry every 30 seconds. Dashboard and inbox events prompt REST refetches, including on reconnect. Logout and password reset invalidate existing sessions.
+
+The warden overview shows all-time application counts and seven days of movement totals in India time. Approval rate is approved divided by approved plus rejected. Pending and revoked records are excluded. Returned counts distinct students with completed trips who are currently inside. Overdue means outside beyond the expected return. Reports reload on live changes and every minute. Audit results include only events linked to authorized hostels. Unknown scans stay out of hostel reports.
 
 ## Configuration
 
-Configure server/.env before starting the API. PORT defaults to 5000. CLIENT_URL must match the browser origin exactly, including the port. VITE_API_URL points to the API origin without a trailing slash. Restart the affected process after editing configuration. VITE_ variables are public. Keep secrets on the server only.
+See [server defaults](server/.env.example) and [client defaults](client/.env.example). Restart the affected service after edits.
 
-Set JWT_SECRET and OTP_SECRET to independent random values of at least 32 characters. Generate each separately with `node -p "require('crypto').randomBytes(48).toString('hex')"`. Set EMAIL_MODE=console for development. Leave EMAIL_DOMAIN empty or specify a domain such as college.edu. VITE_SOCKET_URL points to the same server as VITE_API_URL (default http://localhost:5000).
+| Settings | Purpose |
+| --- | --- |
+| NODE_ENV, PORT, CLIENT_URL | Development, 5000 and http://localhost:5173 by default |
+| MONGO_URI | Defaults to mongodb://127.0.0.1:27017/campuspass |
+| JWT_SECRET, OTP_SECRET | Distinct private values of at least 32 characters |
+| EMAIL_DOMAIN | Optional registration domain without @ |
+| EMAIL_MODE | console for local testing or smtp for actual delivery. Production rejects console mode |
+| SMTP_HOST, SMTP_PORT, SMTP_FROM, SMTP_USER, SMTP_PASS | SMTP relay, port, verified sender and credentials. Port 587 uses STARTTLS |
+| WARDEN_PASSWORD, GUARD_PASSWORD | Development seed passwords. Changing them does not reset existing accounts |
+| VITE_API_URL, VITE_SOCKET_URL | Public API and socket origins. Keep secrets out of all Vite settings |
 
-## API and tests
+## REST API
 
-GET /api/health is public and reports Mongoose connection state. HTTP 200 returns `{"api":"online","database":"connected"}`. HTTP 503 returns `{"api":"online","database":"unavailable"}`. This checks connection state only, without writing data. If the request fails entirely the UI shows API offline and database unknown.
+Paths below are relative to `/api`. Requests that change data require the configured Origin, JSON content type and `X-CampusPass: 1`. Send cookies with fetch using `credentials: 'include'`. The session cookie is HttpOnly, SameSite Strict and secure in production. The server checks the role on the user record. Errors return a JSON error message.
+
+| Method | Path | Input or result |
+| --- | --- | --- |
+| GET | /health | API and database state |
+| POST | /auth/register | name, email, enrollmentNumber, hostel, roomNumber, password, confirmPassword |
+| POST | /auth/verify-otp, /auth/resend-otp | email and code for verification, email for resend |
+| POST | /auth/login, /auth/logout | email, password and role for login, empty object for logout |
+| POST | /auth/forgot-password, /auth/reset-password | email to start, then email, code, password and confirmPassword |
+| GET | /auth/me, /auth/portal/:role | Current profile or role check |
+| GET | /outpasses, /outpasses/:id | Own or assigned-hostel records using CP identifier |
+| POST | /outpasses | Student sends departureDate and returnDate as UTC ISO strings, purpose and destination |
+| PATCH | /outpasses/:id/status | Warden sends status and optional remarks |
+| POST | /outpasses/:id/qr | Owner sends purpose exit or entry |
+| POST | /guard/verify-qr | Guard sends token for preview, then token and confirm=true |
+| GET | /guard/summary | Guard's counts, recent movements and failures |
+| GET | /notifications | Own inbox |
+| PATCH | /notifications/:id/read, /notifications/read-all | Mark one or all read |
+| GET | /analytics/overview | Warden totals, hostel breakdown, chart and outside list |
+| GET | /movements, /audit-logs | Own or assigned movements. Audit access is warden-only |
+
+History accepts `search`, `id` (exact outpass ID), `hostel` (assigned wardens), `action`, `from`, `to` and `page`. Dates use inclusive YYYY-MM-DD in India time. Results contain ten records per page, newest first.
+
+## Verification
+
+Run from the repository root with local MongoDB available. Tests create disposable databases with unique names and remove them afterward.
 
 ```powershell
 npm.cmd --prefix server test
+npm.cmd --prefix server run e2e
 npm.cmd --prefix client run build
-curl.exe -i http://localhost:5000/api/health
 ```
 
-The automated test checks the disconnected response, CORS header and missing route handling without requiring a database. The curl command needs the API running. The production build goes to client/dist. This setup is intended for local development.
-
-
-### This Windows workspace
-
-The local MongoDB binary and persistent data are in the Git-ignored .mongodb directory. After a reboot, run `npm.cmd --prefix server run db` from the project root in a separate terminal before starting the API. This command requires the local binary at .mongodb/mongod.exe. Fresh checkouts can use MongoDB Community or Atlas as described above.
-
-## Authentication walkthrough
-
-1. Choose **New student** and register with a unique enrollment number. Use a password of at least ten characters (72 bytes maximum). Staff roles cannot be requested through registration.
-2. In development, read the six-digit code in the API terminal. Only the console delivery service displays it. Do not share terminal output. Codes last five minutes and allow five attempts. Resend after one minute or restart registration after expiry.
-3. Verify and sign in. Refresh to restore the account from the HttpOnly cookie. Use Forgot password to test a separate reset code.
-4. For staff demos set WARDEN_PASSWORD and GUARD_PASSWORD to separate private passwords (12–72 ASCII characters) in server/.env. Run `npm.cmd --prefix server run seed` in development. Existing accounts are skipped. Select Warden for warden@campuspass.test (Hostel A) or Security for guard@campuspass.test.
-
-The User model stores bcrypt hashes and a session version. Logout and password reset invalidate all current sessions for that account. OTP records hold a keyed digest and pending registration details including a password hash. Successful verification atomically removes the code before creating the student. Database cleanup runs asynchronously, so expiry is also checked in queries.
-
-All paths below use /api/auth. POST requests require JSON, the configured browser Origin and X-CampusPass header set to 1. The client sends cookies with fetch. Roles come from MongoDB. JWT cookies expire after eight hours.
-
-| Method | Paths | Purpose |
-| --- | --- | --- |
-| POST | /register, /verify-otp, /resend-otp | Begin and confirm student registration |
-| POST | /login, /logout | Start or invalidate sessions |
-| POST | /forgot-password, /reset-password | Request and consume a recovery code |
-| GET | /me, /portal/:role | Read own profile or verify role access |
-
-Production requires HTTPS, EMAIL_MODE=smtp, SMTP_HOST, SMTP_PORT, SMTP_FROM and any required SMTP_USER and SMTP_PASS. The local console mode is development only. Keep the frontend and API on the same site. The rate limiter is in memory and resets on restart. Each integration test requires MongoDB on localhost port 27017 and creates and removes a unique test database. No real mail is sent.
-
-
-## Phase 3 — Outpasses
-
-Use separate browser profiles for a student registered in Hostel A and the seeded warden. Choose New outpass, enter future travel times and submit. In Review requests, open the ID, enter optional remarks and confirm Approve or Reject. The student detail page updates automatically. An approved request can be revoked from History. Approval and revocation retain separate remarks and timestamps.
-
-| Method | Path | Access |
-| --- | --- | --- |
-| GET | /api/outpasses | Own records for students or assigned hostels for wardens |
-| GET | /api/outpasses/:id | Same scope, using the public CP identifier |
-| POST | /api/outpasses | Students submit departureDate, returnDate, purpose and destination |
-| PATCH | /api/outpasses/:id/status | Wardens send status (approved, rejected or revoked) and optional remarks |
-
-Use the same cookie, JSON, Origin and X-CampusPass protections as authentication for writes. Dates use UTC ISO strings from toISOString(). The browser displays local time and the API computes duration in minutes. Pending and approved trips block overlapping dates. Back-to-back intervals are allowed.
-
-The Outpass model keeps movement separate from approval. An embedded audit array records each successful change in the same atomic document write. An update must match the assigned hostel and expected previous status. Revoking permission preserves any outside movement state for later entry. See Phase 4 for gate verification.
-
-Run a single API process. A per-student in-memory guard serializes the overlap check and creation by rejecting simultaneous submissions. Multiple API instances would need database-level coordination. Lists are filtered in the browser after server authorization, which suits small demo datasets. Counts refresh on authorized events and reconnection.
-
-Run npm.cmd --prefix server test with local MongoDB running. The outpass test creates temporary accounts in a disposable database, exercises permissions, overlapping applications, simultaneous submissions and approvals, rejection, revocation and audit history, then removes that database.
-
-
-## Phase 4 — Gate verification
-
-1. Submit a trip starting a few minutes from now and approve it as the assigned warden. Use separate browser profiles to keep sessions independent.
-2. Open the approved student record and choose Generate exit QR. Only present the code to the guard. Exit confirmation is permitted from departure up to (excluding) expected return.
-3. Sign in through Security with guard@campuspass.test and the local GUARD_PASSWORD. Scan using a camera on localhost or HTTPS, or paste the manual code from the student ticket. Compare the preview with the physical student ID. A QR code alone cannot establish identity.
-4. Confirm exit and generate a new entry QR. Confirm entry using the same guard flow. Late returns remain valid and are marked late. Revocation invalidates the current code. A student already outside can generate a fresh return code.
-
-| Method | Endpoint | Behavior |
-| --- | --- | --- |
-| POST | /api/outpasses/:id/qr | Owner sends purpose exit or entry. Returns image, manual token and expiry. |
-| POST | /api/guard/verify-qr | Guard sends token to preview, then token and confirm=true to revalidate and record. |
-| GET | /api/guard/summary | Guard's confirmation count, latest ten movements and five recent failures. |
-
-Each code contains 32 random bytes encoded as base64url. MongoDB keeps SHA-256 hashes. Only the active hash is eligible, and a new code supersedes the previous one. Each expires after five minutes. The student view can still display an invalidated image until refreshed. The server checks every scan.
-
-Token history and movements are embedded in the outpass. MongoDB checks identity, token, time and movement state in the same conditional update that consumes the token, records the movement and appends audit events. Only one concurrent confirmation can match. A partial unique index prevents two outside trips for one student. Failed checks use GateFailure records, including attempts without an identifiable outpass. No replica set is required for these single-document writes.
-
-The integration test covers replacements, expiry, early exit, simultaneous scans, revoked codes, invalid sequences and late re-entry. Run npm.cmd --prefix server test with MongoDB running. Embedded history grows with replacements and should be bounded or archived before large-scale use.
-
-
-## Phase 5 — Live dashboards and notifications
-
-Socket.IO shares the Express HTTP server. Use localhost for both origins in development and match CLIENT_URL exactly. No second server or messaging service is needed.
-
-1. Open the student and warden dashboards in separate browser profiles. Check that both show Live.
-2. Submit an application. Wardens assigned to that hostel get an alert. Approve or reject it and check the student bell. Revocation also alerts the student.
-3. Confirm exit and return as a guard. The student and assigned wardens receive movement notifications. The confirming guard's summary updates across their sessions.
-4. Close the student tab before another decision, then sign back in to check offline delivery. Open a notification to see the application, mark one read or mark all read.
-
-The server checks the browser origin, HttpOnly JWT cookie, account version and verification status during connection. Only the server assigns user and warden hostel rooms. Logout and password reset disconnect the account's sessions. The client removes listeners when leaving the portal.
-
-Each successful application change writes a pending event in the same MongoDB update. The server saves one Notification per recipient, outpass and event type. It retries outstanding events every 30 seconds. Repeated delivery cannot reset read state. Socket events dashboard:update, notification:new and notification:read trigger authorized REST requests. Reconnection fetches current records. No raw QR or student profile is broadcast.
-
-| Method | Endpoint | Result |
-| --- | --- | --- |
-| GET | /api/notifications | Current user's notifications, newest first |
-| PATCH | /api/notifications/:id/read | Mark one owned notification as read |
-| PATCH | /api/notifications/read-all | Mark all owned notifications as read |
-
-Use the existing authenticated JSON request headers and an empty JSON object for PATCH. Run npm.cmd --prefix server test for room isolation, offline recovery, read permissions and session invalidation. This single-process demo fetches the full inbox. No browser push service is used when the app is closed.
-
-
-## Phase 6 — Analytics and history
-
-Sign in as a warden and choose Analytics. The seven daily exit and entry totals include today in India Standard Time. Application totals cover all dates for assigned hostels, including hostels with no applications. Approval rate is approved divided by approved plus rejected. Pending and revoked passes are excluded. With no decisions the rate is unavailable.
-
-Outside includes revoked passes when the student has already exited. Overdue means the expected return has passed and entry has not been recorded. Returned counts distinct students with a completed trip who are currently inside. The outside list is ordered by expected return. Reports reload on dashboard events, manual refresh and every minute.
-
-| GET endpoint | Access |
+| Check | Coverage |
 | --- | --- |
-| /api/analytics/overview | Warden, assigned hostels |
-| /api/movements | Student's own trips or warden's assigned hostels |
-| /api/audit-logs | Warden, assigned hostels only |
+| [Authentication](server/tests/auth.test.js) and [health](server/tests/health.test.js) | OTP errors, limits and expiry, password recovery, role checks, session invalidation, CORS and database downtime |
+| [Outpasses](server/tests/outpasses.test.js) | Ownership, overlapping requests, conflicting reviews, revoked and expired tokens, simultaneous scans, late return, privacy, pagination and statistics |
+| [Real time](server/tests/realtime.test.js) | Room isolation, offline recovery, read permissions and reconnects |
+| [Chrome acceptance run](server/scripts/browser.js) | Registration through return, duplicate scan rejection, live notifications, audit search and reporting across three sessions |
 
-History accepts search (student name, enrollment or pass ID, plus actor name or employee ID for audit), id (exact outpass ID), hostel (assigned wardens only), action, from, to and page. Dates are inclusive YYYY-MM-DD in India time. Pages contain ten records, newest first. Example request follows.
+The browser test uses Playwright Core with installed Chrome on ports 5184 and 5014. It moves only the synthetic trip's departure into the past to avoid waiting. A simulated video stream carries the generated QR image. Manual input covers return. The test checks page width at 320, 390, 768 and 1280 pixels. Physical camera performance and SMTP delivery require separate manual testing.
 
-    GET /api/movements?action=entry&hostel=Hostel%20A&page=1
+## Limits and future improvements
 
-Movements come from the immutable movement entries in each outpass. Students do not receive guard identity. The audit feed combines application events with gate failures using the authorized outpass ID. Unknown scans cannot be assigned to a hostel and are excluded. Reports expose no token hashes or passwords. There are no audit edit or delete endpoints.
+- Use one API process. Overlap protection and rate limiting use process memory. Multiple instances need coordinated writes and socket delivery.
+- Local console OTP demonstrates the flow without proving ownership of a real mailbox. Use approved sender settings and a verified student roster before any institutional trial.
+- Embedded history grows with QR replacements. Plan retention and archival, server-side pagination for application lists and inboxes, and database-level analytics for larger datasets.
+- The demo has no external push service, institutional sign-on or independent security assessment. Before deployment, review privacy, access controls, backups, HTTPS, monitoring and recovery procedures.
 
-Run npm.cmd --prefix server test to verify report totals, filter validation, late entries, authorization and pagination. The demo calculates the overview in the API process from selected records. For large deployments, move summaries into database aggregation and paginate the outside list.
