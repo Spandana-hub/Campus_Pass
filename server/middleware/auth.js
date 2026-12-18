@@ -9,21 +9,25 @@ export const cookie = {
   path: '/',
 }
 
-export async function authenticate(req, res, next) {
+export async function sessionUser(token) {
   let payload
   try {
-    payload = jwt.verify(req.cookies.session, process.env.JWT_SECRET, {
+    payload = jwt.verify(token, process.env.JWT_SECRET, {
       algorithms: ['HS256'],
     })
   } catch {
     check(false, 'Please sign in.', 401)
   }
-  req.user = await User.findOne({
+  const user = await User.findOne({
     _id: payload.sub,
     version: payload.version,
     isEmailVerified: true,
   })
-  check(req.user, 'Please sign in again.', 401)
+  check(user, 'Please sign in again.', 401)
+  return { user, expires: payload.exp * 1000 }
+}
+export async function authenticate(req, res, next) {
+  req.user = (await sessionUser(req.cookies.session)).user
   next()
 }
 

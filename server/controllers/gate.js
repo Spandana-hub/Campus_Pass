@@ -1,3 +1,4 @@
+import { pending, deliver } from '../services/notifications.js'
 import { randomBytes, createHash } from 'node:crypto'
 import QRCode from 'qrcode'
 import mongoose from 'mongoose'
@@ -148,6 +149,7 @@ export async function verify({ user, body }, res) {
     },
     $unset: { activeHash: 1 },
     $push: {
+      pendingEvents: pending(purpose),
       movements: {
         movementType: purpose,
         verifiedBy: user._id,
@@ -179,6 +181,11 @@ export async function verify({ user, body }, res) {
       ) || 'Pass changed. Scan again.',
     )
   }
+  await deliver(res.app, pass.outpassId)
+  res.app
+    .get('io')
+    ?.to('user:' + user.id)
+    .emit('dashboard:update', purpose)
   res.json({ ...details, late, recorded: true })
 }
 

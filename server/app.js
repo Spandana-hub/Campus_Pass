@@ -1,3 +1,4 @@
+import notifications from './routes/notifications.js'
 import guard from './routes/guard.js'
 import cookieParser from 'cookie-parser'
 import passes from './routes/outpasses.js'
@@ -42,6 +43,7 @@ app.use((req, res, next) => {
   next()
 })
 app.use('/api/auth', auth)
+app.use('/api/notifications', notifications)
 app.use('/api/outpasses', passes)
 app.use('/api/guard', guard)
 app.use((req, res) => res.status(404).json({ error: 'Route not found' }))

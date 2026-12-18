@@ -48,6 +48,7 @@ const schema = new Schema(
         isLateReturn: Boolean,
       },
     ],
+    pendingEvents: [{ _id: false, type: { type: String }, createdAt: Date }],
     audit: [
       {
         actorId: user,

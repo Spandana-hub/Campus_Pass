@@ -1,3 +1,4 @@
+import { pending, deliver } from '../services/notifications.js'
 import { randomBytes } from 'node:crypto'
 import Outpass from '../models/Outpass.js'
 import { check } from '../services/otp.js'
@@ -10,7 +11,7 @@ function scope(user) {
 }
 function visible(query) {
   return query
-    .select('-audit -__v -activeHash -tokens -movements')
+    .select('-pendingEvents -audit -__v -activeHash -tokens -movements')
     .populate('studentId', 'name enrollmentNumber')
     .populate('reviewedBy revokedBy', 'name')
 }
@@ -72,8 +73,10 @@ export async function submit({ user, body }, res) {
       duration: (returnDate - departureDate) / 60000,
       purpose,
       destination,
+      pendingEvents: [pending('submitted')],
       audit: [audit(user, 'submitted', outpassId)],
     })
+    await deliver(res.app, outpassId)
     res.status(201).json({ outpassId })
   } finally {
     submitting.delete(user.id)
@@ -114,6 +117,7 @@ export async function decide({ params, user, body }, res) {
     $set: { status, ...changes },
     ...(revoke ? { $unset: { activeHash: 1 } } : {}),
     $push: {
+      pendingEvents: pending(status),
       audit: revoke
         ? {
             $each: [
@@ -136,5 +140,6 @@ export async function decide({ params, user, body }, res) {
       409,
     )
   }
+  await deliver(res.app, params.id)
   res.json({ status })
 }

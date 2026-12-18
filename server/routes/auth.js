@@ -1,4 +1,4 @@
-﻿import { Router } from 'express'
+import { Router } from 'express'
 import { rateLimit } from 'express-rate-limit'
 
 import { authenticate, allow, cookie } from '../middleware/auth.js'
@@ -31,6 +31,10 @@ router.post('/logout', authenticate, async (req, res) => {
     { _id: req.user.id, version: req.user.version },
     { $inc: { version: 1 } },
   )
+  res.app
+    .get('io')
+    ?.in('user:' + req.user.id)
+    .disconnectSockets(true)
   res.clearCookie('session', cookie).json({ message: 'Signed out.' })
 })
 export default router

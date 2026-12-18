@@ -1,4 +1,4 @@
-﻿import bcrypt from 'bcryptjs'
+import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import User from '../models/User.js'
 import OTP from '../models/OTP.js'
@@ -97,10 +97,15 @@ export async function forgot({ email }, res) {
 export async function reset({ email, body }, res) {
   const value = password(body)
   await consume(email, 'reset', body.code)
-  await User.updateOne(
+  const changed = await User.findOneAndUpdate(
     { email, isEmailVerified: true },
     { passwordHash: await bcrypt.hash(value, 12), $inc: { version: 1 } },
   )
+  if (changed)
+    res.app
+      .get('io')
+      ?.in('user:' + changed.id)
+      .disconnectSockets(true)
   res
     .clearCookie('session', cookie)
     .json({ message: 'Password updated. Sign in again.' })
