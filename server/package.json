@@ -9,8 +9,10 @@
     "test": "node --test",
     "dev": "node --watch server.js",
     "start": "node server.js",
-    "db": "..\\.mongodb\\mongod.exe --dbpath ..\\.mongodb\\data --bind_ip 127.0.0.1 --port 27017",
-    "seed": "node scripts/seed.js"
+    "db": "node scripts/database.js",
+    "seed": "node scripts/seed.js",
+    "setup": "node scripts/setup.js",
+    "e2e": "node scripts/browser.js"
   },
   "keywords": [],
   "author": "",
@@ -31,6 +33,7 @@
     "socket.io": "^4.8.4"
   },
   "devDependencies": {
+    "playwright-core": "^1.66.1",
     "socket.io-client": "^4.8.4"
   }
 }

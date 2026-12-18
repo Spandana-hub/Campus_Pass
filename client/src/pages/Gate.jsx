@@ -50,6 +50,12 @@ export function Ticket({ pass }) {
         Show this one-time pass with your student ID. Generating another code
         replaces the previous one.
       </p>
+      {!entry && now < Date.parse(pass.departureDate) && (
+        <p>
+          Exit available from {new Date(pass.departureDate).toLocaleString()}.
+          Generate your code near departure.
+        </p>
+      )}
       {ticket &&
         (seconds > 0 ? (
           <>

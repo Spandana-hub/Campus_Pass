@@ -34,6 +34,11 @@ function password(body) {
   return value
 }
 
+function deliveryHint() {
+  return process.env.EMAIL_MODE === 'console'
+    ? 'Development mode — find the six-digit code in the backend terminal. No email is sent.'
+    : 'Check your email for the six-digit code.'
+}
 export async function register({ email, body }, res) {
   const domain = process.env.EMAIL_DOMAIN?.toLowerCase()
   check(
@@ -55,7 +60,7 @@ export async function register({ email, body }, res) {
     passwordHash: await bcrypt.hash(password(body), 12),
   }
   await issue(email, 'verify', registration)
-  res.status(202).json({ message: 'Enter your verification code.' })
+  res.status(202).json({ message: deliveryHint() })
 }
 
 export async function resend({ email }, res) {
@@ -66,7 +71,7 @@ export async function resend({ email }, res) {
   })
   check(pending, 'Please register again to start verification.')
   await issue(email, 'verify', pending.registration)
-  res.json({ message: 'New code sent.' })
+  res.json({ message: deliveryHint() })
 }
 
 export async function verify({ email, body }, res) {
@@ -89,8 +94,7 @@ export async function forgot({ email }, res) {
     }
   }
   res.json({
-    message:
-      'If registered, a code will arrive. Allow one minute between requests.',
+    message: 'If your account exists, use the latest code. ' + deliveryHint(),
   })
 }
 

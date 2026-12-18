@@ -1,4 +1,4 @@
-﻿import React, { useState, useContext } from 'react'
+import React, { useState, useContext } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Auth } from '../../context/Auth'
 import { api } from '../../services/api'
@@ -90,7 +90,7 @@ export default function Form({ page }) {
       <h1>{title}</h1>
       <form onSubmit={submit}>
         {login && (
-          <fieldset>
+          <fieldset aria-label="Choose your portal">
             {['student', 'warden', 'guard'].map((role) => (
               <label key={role}>
                 <input
@@ -111,6 +111,7 @@ export default function Form({ page }) {
               {labels[key]}
               <input
                 name={key}
+                inputMode={key === 'code' ? 'numeric' : undefined}
                 required
                 type={secret ? 'password' : key === 'email' ? 'email' : 'text'}
                 defaultValue={key === 'email' ? state?.email : undefined}
@@ -145,6 +146,12 @@ export default function Form({ page }) {
         {!login && fields.includes('password') && (
           <p>Use at least 10 characters.</p>
         )}
+        {fields.includes('code') && (
+          <p>
+            Codes expire after five minutes. Wait one minute before requesting
+            another.
+          </p>
+        )}
         {message && <p role="status">{message}</p>}
         <button disabled={busy}>
           {busy
@@ -169,6 +176,9 @@ export default function Form({ page }) {
         )}
       </form>
       <nav>
+        {page === 'verify-otp' && (
+          <Link to="/register">Restart registration</Link>
+        )}
         {login ? (
           <>
             <Link to="/register">Register as a student</Link>

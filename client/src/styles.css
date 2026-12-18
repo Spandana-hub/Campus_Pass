@@ -168,3 +168,39 @@ p {
   padding: 12px;
   border-radius: 8px;
 }
+:focus-visible {
+  outline: 3px solid #7072ea;
+  outline-offset: 3px;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+@media (max-width: 480px) {
+  main:not(:has(.desk)) {
+    margin: 28px auto;
+  }
+  main:not(:has(.desk)) h1 {
+    font-size: 26px;
+  }
+  .desk input:not([type='radio']) {
+    min-width: 0;
+  }
+  .desk .pair label {
+    min-width: 0;
+  }
+  .desk .filters label {
+    min-width: 0;
+  }
+  .desk .brand {
+    font-size: 17px;
+  }
+  .desk .brand b {
+    padding: 9px;
+  }
+}

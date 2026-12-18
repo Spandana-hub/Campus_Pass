@@ -22,15 +22,10 @@ function Portal({ role }) {
     }
     setUser(null)
   }
-  if (role !== 'guard')
-    return (
-      <LiveProvider>
-        <Dashboard {...{ user, logout, error }} />
-      </LiveProvider>
-    )
+  const Page = role === 'guard' ? Gate : Dashboard
   return (
     <LiveProvider>
-      <Gate {...{ user, logout, error }} />
+      <Page {...{ user, logout, error }} />
     </LiveProvider>
   )
 }
@@ -41,9 +36,13 @@ function Home() {
     <section>
       <small>HOSTEL OUTPASS MANAGEMENT</small>
       <h1>Choose your portal</h1>
+      <p>
+        Request a trip, review hostel applications or verify a pass at the gate.
+      </p>
       {roles.map((role) => (
         <Link className="portal" key={role} to="/login" state={{ role }}>
-          {role === 'guard' ? 'Security guard' : role} <i>→</i>
+          {role === 'guard' ? 'Security guard' : role}{' '}
+          <i aria-hidden="true">→</i>
         </Link>
       ))}
       <nav>

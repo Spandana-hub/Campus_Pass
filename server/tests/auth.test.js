@@ -1,4 +1,4 @@
-﻿import test from 'node:test'
+import test from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import mongoose from 'mongoose'
@@ -68,13 +68,22 @@ test('student verification, access controls and recovery', async (t) => {
     enrollmentNumber: 'TEST-01',
   }
   await request('register', 403, body, 'https://example.org')
-  await request('register', 202, body)
+  assert.match(
+    (await request('register', 202, body)).message,
+    /backend terminal/,
+  )
   await request('resend-otp', 429, { email })
   await request('verify-otp', 400, { email, code: '000000' })
-  await OTP.updateOne({ email }, { expiresAt: new Date(0) })
+  for (let i = 0; i < 4; i++)
+    await request('verify-otp', 400, { email, code: '000000' })
+  await request('verify-otp', 400, { email, code })
+  await OTP.updateOne({ email }, { attempts: 0, expiresAt: new Date(0) })
   await request('verify-otp', 400, { email, code })
   await OTP.deleteMany({ email })
-  await request('register', 202, body)
+  assert.match(
+    (await request('register', 202, body)).message,
+    /backend terminal/,
+  )
   await request('verify-otp', 201, { email, code })
   await request('verify-otp', 400, { email, code })
   await request('register', 409, body)
