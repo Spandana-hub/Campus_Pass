@@ -1,3 +1,4 @@
+import Reports from './Reports'
 import Inbox from './Inbox'
 import { Live } from '../context/Live'
 import { Ticket } from './Gate'
@@ -280,6 +281,13 @@ export default function Dashboard({ user, logout, error }) {
     [revision, setRevision] = useState(0)
   const refresh = () => setRevision((n) => n + 1)
   useEffect(() => {
+    if (
+      user.role === 'warden' &&
+      ['analytics', 'audit', 'movements'].includes(page)
+    ) {
+      setFailed('')
+      return
+    }
     let live = true
     setFailed('')
     request('outpasses')
@@ -299,6 +307,8 @@ export default function Dashboard({ user, logout, error }) {
     '': 'Dashboard',
     ...(warden ? { requests: 'Review requests' } : { apply: 'New outpass' }),
     history: 'History',
+    movements: 'Movements',
+    ...(warden ? { analytics: 'Analytics', audit: 'Audit history' } : {}),
   }
   return (
     <div className="desk">
@@ -347,7 +357,14 @@ export default function Dashboard({ user, logout, error }) {
           )}
         </p>
         {(error || failed) && <p role="alert">{error || failed}</p>}
-        {!data ? (
+        {Object.hasOwn(links, page) &&
+        ['movements', 'analytics', 'audit'].includes(page) ? (
+          <Reports
+            key={page}
+            {...{ page, user, base }}
+            revision={revision + live.revision}
+          />
+        ) : !data ? (
           !failed && 'Loading applications…'
         ) : page === 'apply' && !warden ? (
           <Apply

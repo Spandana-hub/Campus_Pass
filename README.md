@@ -2,7 +2,7 @@
 
 CampusPass is a portfolio project for replacing paper hostel leave requests with student applications, warden decisions and verified gate movements.
 
-**Phase 5** includes verified accounts, student applications, warden reviews, gate scanning and movement records. Dashboards update live and students and wardens have persistent notifications. Analytics is planned.
+**Phase 6** includes verified accounts, student applications, warden reviews, gate scanning and movement records. Dashboards update live and students and wardens have persistent notifications. Wardens can review analytics, movements and audit history.
 
 ## Architecture
 
@@ -147,3 +147,24 @@ Each successful application change writes a pending event in the same MongoDB up
 | PATCH | /api/notifications/read-all | Mark all owned notifications as read |
 
 Use the existing authenticated JSON request headers and an empty JSON object for PATCH. Run npm.cmd --prefix server test for room isolation, offline recovery, read permissions and session invalidation. This single-process demo fetches the full inbox. No browser push service is used when the app is closed.
+
+
+## Phase 6 — Analytics and history
+
+Sign in as a warden and choose Analytics. The seven daily exit and entry totals include today in India Standard Time. Application totals cover all dates for assigned hostels, including hostels with no applications. Approval rate is approved divided by approved plus rejected. Pending and revoked passes are excluded. With no decisions the rate is unavailable.
+
+Outside includes revoked passes when the student has already exited. Overdue means the expected return has passed and entry has not been recorded. Returned counts distinct students with a completed trip who are currently inside. The outside list is ordered by expected return. Reports reload on dashboard events, manual refresh and every minute.
+
+| GET endpoint | Access |
+| --- | --- |
+| /api/analytics/overview | Warden, assigned hostels |
+| /api/movements | Student's own trips or warden's assigned hostels |
+| /api/audit-logs | Warden, assigned hostels only |
+
+History accepts search (student name, enrollment or pass ID, plus actor name or employee ID for audit), id (exact outpass ID), hostel (assigned wardens only), action, from, to and page. Dates are inclusive YYYY-MM-DD in India time. Pages contain ten records, newest first. Example request follows.
+
+    GET /api/movements?action=entry&hostel=Hostel%20A&page=1
+
+Movements come from the immutable movement entries in each outpass. Students do not receive guard identity. The audit feed combines application events with gate failures using the authorized outpass ID. Unknown scans cannot be assigned to a hostel and are excluded. Reports expose no token hashes or passwords. There are no audit edit or delete endpoints.
+
+Run npm.cmd --prefix server test to verify report totals, filter validation, late entries, authorization and pagination. The demo calculates the overview in the API process from selected records. For large deployments, move summaries into database aggregation and paginate the outside list.
