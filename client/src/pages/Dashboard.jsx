@@ -1,3 +1,5 @@
+import Inbox from './Inbox'
+import { Live } from '../context/Live'
 import { Ticket } from './Gate'
 import React, { useEffect, useState } from 'react'
 import { Link, NavLink, useNavigate, useParams } from 'react-router-dom'
@@ -271,6 +273,7 @@ function Records({ data, user, page, base }) {
 export default function Dashboard({ user, logout, error }) {
   const { '*': path } = useParams(),
     navigate = useNavigate()
+  const live = React.useContext(Live)
   const [page, id] = path.split('/')
   const [data, setData] = useState(null),
     [failed, setFailed] = useState(''),
@@ -289,7 +292,7 @@ export default function Dashboard({ user, logout, error }) {
     return () => {
       live = false
     }
-  }, [path, revision])
+  }, [path, revision, live.revision])
   const base = '/' + user.role,
     warden = user.role === 'warden'
   const links = {
@@ -318,9 +321,12 @@ export default function Dashboard({ user, logout, error }) {
             <small>{user.role.toUpperCase()} PORTAL</small>
             <h1>{user.name}</h1>
           </div>
-          <button className="quiet" onClick={refresh}>
-            Refresh
-          </button>
+          <div className="liveTools">
+            <Inbox base={base} />
+            <button className="quiet" onClick={refresh}>
+              Refresh
+            </button>
+          </div>
         </div>
         <p>
           {warden

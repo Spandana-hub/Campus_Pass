@@ -1,3 +1,4 @@
+import { Live } from '../context/Live'
 import React, { useEffect, useRef, useState } from 'react'
 import { request } from '../services/api'
 import './gate.css'
@@ -145,6 +146,7 @@ export default function Gate({ user, logout, error }) {
     [busy, setBusy] = useState(false),
     [camera, setCamera] = useState(false),
     [stats, setStats] = useState(null)
+  const { revision } = React.useContext(Live)
   async function refresh() {
     try {
       setStats(await request('guard/summary'))
@@ -154,7 +156,7 @@ export default function Gate({ user, logout, error }) {
   }
   useEffect(() => {
     refresh()
-  }, [])
+  }, [revision])
   async function verify(value, confirm = false) {
     setCamera(false)
     setBusy(true)

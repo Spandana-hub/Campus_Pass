@@ -1,3 +1,4 @@
+import { LiveProvider } from './context/Live'
 import Gate from './pages/Gate'
 import Dashboard from './pages/Dashboard'
 import React, { useContext, useState } from 'react'
@@ -21,8 +22,17 @@ function Portal({ role }) {
     }
     setUser(null)
   }
-  if (role !== 'guard') return <Dashboard {...{ user, logout, error }} />
-  return <Gate {...{ user, logout, error }} />
+  if (role !== 'guard')
+    return (
+      <LiveProvider>
+        <Dashboard {...{ user, logout, error }} />
+      </LiveProvider>
+    )
+  return (
+    <LiveProvider>
+      <Gate {...{ user, logout, error }} />
+    </LiveProvider>
+  )
 }
 function Home() {
   const { user } = useContext(Auth)

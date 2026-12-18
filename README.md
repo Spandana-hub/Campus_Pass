@@ -2,7 +2,7 @@
 
 CampusPass is a portfolio project for replacing paper hostel leave requests with student applications, warden decisions and verified gate movements.
 
-**Phase 4** includes verified accounts, student applications, warden reviews, gate scanning and movement records. Live updates and analytics are planned.
+**Phase 5** includes verified accounts, student applications, warden reviews, gate scanning and movement records. Dashboards update live and students and wardens have persistent notifications. Analytics is planned.
 
 ## Architecture
 
@@ -47,7 +47,7 @@ Open http://localhost:5173 to choose a portal. Stop each process with Ctrl+C.
 
 Configure server/.env before starting the API. PORT defaults to 5000. CLIENT_URL must match the browser origin exactly, including the port. VITE_API_URL points to the API origin without a trailing slash. Restart the affected process after editing configuration. VITE_ variables are public. Keep secrets on the server only.
 
-Set JWT_SECRET and OTP_SECRET to independent random values of at least 32 characters. Generate each separately with `node -p "require('crypto').randomBytes(48).toString('hex')"`. Set EMAIL_MODE=console for development. Leave EMAIL_DOMAIN empty or specify a domain such as college.edu. VITE_SOCKET_URL is reserved for later.
+Set JWT_SECRET and OTP_SECRET to independent random values of at least 32 characters. Generate each separately with `node -p "require('crypto').randomBytes(48).toString('hex')"`. Set EMAIL_MODE=console for development. Leave EMAIL_DOMAIN empty or specify a domain such as college.edu. VITE_SOCKET_URL points to the same server as VITE_API_URL (default http://localhost:5000).
 
 ## API and tests
 
@@ -89,7 +89,7 @@ Production requires HTTPS, EMAIL_MODE=smtp, SMTP_HOST, SMTP_PORT, SMTP_FROM and 
 
 ## Phase 3 — Outpasses
 
-Use separate browser profiles for a student registered in Hostel A and the seeded warden. Choose New outpass, enter future travel times and submit. In Review requests, open the ID, enter optional remarks and confirm Approve or Reject. Refresh the student detail page to see the decision. An approved request can be revoked from History. Approval and revocation retain separate remarks and timestamps.
+Use separate browser profiles for a student registered in Hostel A and the seeded warden. Choose New outpass, enter future travel times and submit. In Review requests, open the ID, enter optional remarks and confirm Approve or Reject. The student detail page updates automatically. An approved request can be revoked from History. Approval and revocation retain separate remarks and timestamps.
 
 | Method | Path | Access |
 | --- | --- | --- |
@@ -102,7 +102,7 @@ Use the same cookie, JSON, Origin and X-CampusPass protections as authentication
 
 The Outpass model keeps movement separate from approval. An embedded audit array records each successful change in the same atomic document write. An update must match the assigned hostel and expected previous status. Revoking permission preserves any outside movement state for later entry. See Phase 4 for gate verification.
 
-Run a single API process. A per-student in-memory guard serializes the overlap check and creation by rejecting simultaneous submissions. Multiple API instances would need database-level coordination. Lists are filtered in the browser after server authorization, which suits small demo datasets. Counts update on navigation or Refresh. Notifications arrive in Phase 5.
+Run a single API process. A per-student in-memory guard serializes the overlap check and creation by rejecting simultaneous submissions. Multiple API instances would need database-level coordination. Lists are filtered in the browser after server authorization, which suits small demo datasets. Counts refresh on authorized events and reconnection.
 
 Run npm.cmd --prefix server test with local MongoDB running. The outpass test creates temporary accounts in a disposable database, exercises permissions, overlapping applications, simultaneous submissions and approvals, rejection, revocation and audit history, then removes that database.
 
@@ -112,7 +112,7 @@ Run npm.cmd --prefix server test with local MongoDB running. The outpass test cr
 1. Submit a trip starting a few minutes from now and approve it as the assigned warden. Use separate browser profiles to keep sessions independent.
 2. Open the approved student record and choose Generate exit QR. Only present the code to the guard. Exit confirmation is permitted from departure up to (excluding) expected return.
 3. Sign in through Security with guard@campuspass.test and the local GUARD_PASSWORD. Scan using a camera on localhost or HTTPS, or paste the manual code from the student ticket. Compare the preview with the physical student ID. A QR code alone cannot establish identity.
-4. Confirm exit, refresh the student record and generate a new entry QR. Confirm entry using the same guard flow. Late returns remain valid and are marked late. Revocation invalidates the current code. A student already outside can generate a fresh return code.
+4. Confirm exit and generate a new entry QR. Confirm entry using the same guard flow. Late returns remain valid and are marked late. Revocation invalidates the current code. A student already outside can generate a fresh return code.
 
 | Method | Endpoint | Behavior |
 | --- | --- | --- |
@@ -125,3 +125,25 @@ Each code contains 32 random bytes encoded as base64url. MongoDB keeps SHA-256 h
 Token history and movements are embedded in the outpass. MongoDB checks identity, token, time and movement state in the same conditional update that consumes the token, records the movement and appends audit events. Only one concurrent confirmation can match. A partial unique index prevents two outside trips for one student. Failed checks use GateFailure records, including attempts without an identifiable outpass. No replica set is required for these single-document writes.
 
 The integration test covers replacements, expiry, early exit, simultaneous scans, revoked codes, invalid sequences and late re-entry. Run npm.cmd --prefix server test with MongoDB running. Embedded history grows with replacements and should be bounded or archived before large-scale use.
+
+
+## Phase 5 — Live dashboards and notifications
+
+Socket.IO shares the Express HTTP server. Use localhost for both origins in development and match CLIENT_URL exactly. No second server or messaging service is needed.
+
+1. Open the student and warden dashboards in separate browser profiles. Check that both show Live.
+2. Submit an application. Wardens assigned to that hostel get an alert. Approve or reject it and check the student bell. Revocation also alerts the student.
+3. Confirm exit and return as a guard. The student and assigned wardens receive movement notifications. The confirming guard's summary updates across their sessions.
+4. Close the student tab before another decision, then sign back in to check offline delivery. Open a notification to see the application, mark one read or mark all read.
+
+The server checks the browser origin, HttpOnly JWT cookie, account version and verification status during connection. Only the server assigns user and warden hostel rooms. Logout and password reset disconnect the account's sessions. The client removes listeners when leaving the portal.
+
+Each successful application change writes a pending event in the same MongoDB update. The server saves one Notification per recipient, outpass and event type. It retries outstanding events every 30 seconds. Repeated delivery cannot reset read state. Socket events dashboard:update, notification:new and notification:read trigger authorized REST requests. Reconnection fetches current records. No raw QR or student profile is broadcast.
+
+| Method | Endpoint | Result |
+| --- | --- | --- |
+| GET | /api/notifications | Current user's notifications, newest first |
+| PATCH | /api/notifications/:id/read | Mark one owned notification as read |
+| PATCH | /api/notifications/read-all | Mark all owned notifications as read |
+
+Use the existing authenticated JSON request headers and an empty JSON object for PATCH. Run npm.cmd --prefix server test for room isolation, offline recovery, read permissions and session invalidation. This single-process demo fetches the full inbox. No browser push service is used when the app is closed.

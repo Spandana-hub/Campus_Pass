@@ -1,0 +1,61 @@
+.inbox,
+.liveTools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.liveTools {
+  flex-wrap: wrap;
+}
+.inbox .bell {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid #d8dfed;
+  background: white;
+  color: #3439a5;
+  padding: 10px;
+}
+.bell strong {
+  background: #4447bf;
+  color: white;
+  border-radius: 16px;
+  padding: 2px 6px;
+  font-size: 12px;
+}
+.inbox dialog {
+  width: min(94%, 470px);
+  max-height: 82vh;
+  padding: 22px;
+  border: 0;
+  border-radius: 18px;
+  color: #132345;
+}
+.inbox dialog::backdrop {
+  background: #0c193d66;
+}
+.inbox article {
+  padding: 16px;
+  border-bottom: 1px solid #dde4f1;
+}
+.inbox .unread {
+  background: #f2f4ff;
+  border-left: 3px solid #4547c9;
+  font-weight: 650;
+}
+.inbox time {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: #52617b;
+  margin: 6px 0;
+}
+.inbox dialog button {
+  font-size: 13px;
+  padding: 9px 12px;
+}
+.inbox article button {
+  color: #4143b1;
+  background: transparent;
+  padding-left: 0;
+}
