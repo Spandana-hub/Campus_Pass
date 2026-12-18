@@ -40,12 +40,25 @@ function deliveryHint() {
     ? 'Development mode — find the six-digit code in the backend terminal. No email is sent.'
     : 'Check your email for the six-digit code.'
 }
-export async function register({ email, body }, res) {
-  const domain = process.env.EMAIL_DOMAIN?.toLowerCase()
+export function studentDomain() {
+  return process.env.EMAIL_DOMAIN?.trim().toLowerCase() || 'iiita.ac.in'
+}
+function checkStudentEmail(email) {
+  const [local, domain] = email.split('@')
   check(
-    !domain || email.endsWith('@' + domain),
-    'Use your college email address.',
+    domain === studentDomain(),
+    'Use an address ending in @' + studentDomain() + '.',
   )
+  check(
+    !local.startsWith('.') &&
+      !local.endsWith('.') &&
+      !local.includes('..') &&
+      local.length <= 64,
+    'Invalid email.',
+  )
+}
+export async function register({ email, body }, res) {
+  checkStudentEmail(email)
   const enrollmentNumber = field(body.enrollmentNumber, 32).toUpperCase()
   check(/^[A-Z0-9-]+$/.test(enrollmentNumber), 'Invalid enrollment number.')
   check(
@@ -71,6 +84,7 @@ export async function register({ email, body }, res) {
 }
 
 export async function resend({ email }, res) {
+  checkStudentEmail(email)
   const pending = await OTP.findOne({
     email,
     purpose: 'verify',
@@ -82,6 +96,7 @@ export async function resend({ email }, res) {
 }
 
 export async function verify({ email, body }, res) {
+  checkStudentEmail(email)
   const { registration } = await consume(email, 'verify', body.code)
   await User.create({
     ...registration,
@@ -89,7 +104,9 @@ export async function verify({ email, body }, res) {
     role: 'student',
     isEmailVerified: true,
   })
-  res.status(201).json({ message: 'Email verified. Sign in to continue.' })
+  res
+    .status(201)
+    .json({ message: 'Registration complete. Sign in to continue.' })
 }
 
 export async function forgot({ email }, res) {

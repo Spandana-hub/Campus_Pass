@@ -8,6 +8,13 @@ import User from '../models/User.js'
 
 const router = Router()
 router.get('/hostels', (req, res) => res.json(hostels))
+router.get('/registration-config', (req, res) =>
+  res.json({
+    hostels,
+    domain: auth.studentDomain(),
+    consoleMode: process.env.EMAIL_MODE === 'console',
+  }),
+)
 const limit = rateLimit({
   windowMs: 900000,
   limit: 40,

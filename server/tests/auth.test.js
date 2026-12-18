@@ -55,10 +55,22 @@ test('student verification, access controls and recovery', async (t) => {
     assert.ok(!data.passwordHash && !data.code && !data.token)
     return data
   }
-  const email = 'student@example.test'
+  const email = 'campuspass-demo@iiita.ac.in'
+  for (const invalid of [
+    'test@example.test',
+    'test@sub.iiita.ac.in',
+    'test@iiita.ac.in.example',
+    'test@fakeiiita.ac.in',
+    'a..b@iiita.ac.in',
+  ]) {
+    await request('register', 400, { email: invalid })
+    await request('verify-otp', 400, { email: invalid, code: '000000' })
+    await request('resend-otp', 400, { email: invalid })
+  }
+  assert.equal(await OTP.countDocuments(), 0)
   const password = randomUUID()
   const body = {
-    email,
+    email: email.toUpperCase(),
     password,
     confirmPassword: password,
     role: 'warden',
