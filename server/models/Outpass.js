@@ -1,4 +1,4 @@
-﻿import mongoose from 'mongoose'
+import mongoose from 'mongoose'
 const { Schema } = mongoose
 const user = { type: Schema.Types.ObjectId, ref: 'User' }
 const schema = new Schema(
@@ -30,6 +30,24 @@ const schema = new Schema(
     revocationRemarks: String,
     actualExitTime: Date,
     actualReturnTime: Date,
+    activeHash: String,
+    tokens: [
+      {
+        tokenHash: String,
+        purpose: String,
+        expiresAt: Date,
+        createdAt: Date,
+        usedAt: Date,
+      },
+    ],
+    movements: [
+      {
+        movementType: String,
+        verifiedBy: user,
+        timestamp: Date,
+        isLateReturn: Boolean,
+      },
+    ],
     audit: [
       {
         actorId: user,
@@ -46,4 +64,10 @@ const schema = new Schema(
 )
 schema.index({ studentId: 1, status: 1, departureDate: 1 })
 schema.index({ hostel: 1, createdAt: -1 })
+schema.index({ 'tokens.tokenHash': 1 }, { unique: true, sparse: true })
+schema.index(
+  { studentId: 1 },
+  { unique: true, partialFilterExpression: { movementStatus: 'outside' } },
+)
+schema.index({ 'movements.verifiedBy': 1 })
 export default mongoose.model('Outpass', schema)

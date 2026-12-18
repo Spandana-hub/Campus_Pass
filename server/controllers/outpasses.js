@@ -1,4 +1,4 @@
-﻿import { randomBytes } from 'node:crypto'
+import { randomBytes } from 'node:crypto'
 import Outpass from '../models/Outpass.js'
 import { check } from '../services/otp.js'
 import { audit } from '../services/audit.js'
@@ -10,7 +10,7 @@ function scope(user) {
 }
 function visible(query) {
   return query
-    .select('-audit -__v')
+    .select('-audit -__v -activeHash -tokens -movements')
     .populate('studentId', 'name enrollmentNumber')
     .populate('reviewedBy revokedBy', 'name')
 }
@@ -112,7 +112,17 @@ export async function decide({ params, user, body }, res) {
       }
   const result = await Outpass.updateOne(filter, {
     $set: { status, ...changes },
-    $push: { audit: audit(user, status, params.id) },
+    ...(revoke ? { $unset: { activeHash: 1 } } : {}),
+    $push: {
+      audit: revoke
+        ? {
+            $each: [
+              audit(user, status, params.id),
+              audit(user, 'qr_revocation', params.id),
+            ],
+          }
+        : audit(user, status, params.id),
+    },
   })
   if (!result.modifiedCount) {
     check(

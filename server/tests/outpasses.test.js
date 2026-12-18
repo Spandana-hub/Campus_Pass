@@ -1,4 +1,4 @@
-﻿import test from 'node:test'
+import test from 'node:test'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import bcrypt from 'bcryptjs'
@@ -48,11 +48,14 @@ test('outpass workflow, scopes and concurrent writes', async (t) => {
     assert.equal(auth.status, 200)
     headers.cookie = auth.headers.get('set-cookie').split(';')[0]
     return async (path = '', body) => {
-      const r = await fetch(base + 'outpasses' + path, {
-        headers,
-        method: body ? (path ? 'PATCH' : 'POST') : 'GET',
-        body: JSON.stringify(body),
-      })
+      const r = await fetch(
+        base + (path.startsWith('guard/') ? path : 'outpasses' + path),
+        {
+          headers,
+          method: body ? (path.endsWith('/status') ? 'PATCH' : 'POST') : 'GET',
+          body: JSON.stringify(body),
+        },
+      )
       return { status: r.status, data: await r.json() }
     }
   }
@@ -112,6 +115,8 @@ test('outpass workflow, scopes and concurrent writes', async (t) => {
   ])
   assert.deepEqual(results.map((r) => r.status).sort(), [200, 409])
   assert.equal((await warden(review, { status: 'rejected' })).status, 409)
+  const beforeRevoke = (await student(path + '/qr', { purpose: 'exit' })).data
+    .token
   const approved = (await student(path)).data
   assert.equal(approved.wardenRemarks, approval.remarks)
   assert.equal(approved.reviewedBy.name, 'warden')
@@ -128,7 +133,7 @@ test('outpass workflow, scopes and concurrent writes', async (t) => {
     (await Outpass.findOne({ outpassId: pass.outpassId })).audit.map(
       (e) => e.action,
     ),
-    ['submitted', 'approved', 'revoked'],
+    ['submitted', 'approved', 'qr_generated_exit', 'revoked', 'qr_revocation'],
   )
   const next = await student('', form)
   assert.equal(next.status, 201)
@@ -144,4 +149,58 @@ test('outpass workflow, scopes and concurrent writes', async (t) => {
     (await student('/' + next.data.outpassId)).data.status,
     'rejected',
   )
+  const gate = 'guard/verify-qr'
+  const scan = (token, confirm = true) => guard(gate, { token, confirm })
+  assert.match((await scan(beforeRevoke)).data.error, /revoked/)
+  assert.equal((await scan('bad')).status, 409)
+  assert.equal((await student(gate, { token: 'bad' })).status, 403)
+  assert.equal((await student(path + '/qr', { purpose: 'exit' })).status, 409)
+  assert.equal(
+    (await student('/' + next.data.outpassId + '/qr', { purpose: 'exit' }))
+      .status,
+    409,
+  )
+  const id = (await student('', form)).data.outpassId
+  const url = '/' + id
+  const generate = (purpose = 'exit') => student(url + '/qr', { purpose })
+  const change = (changes) =>
+    Outpass.updateOne({ outpassId: id }, { $set: changes })
+  assert.equal((await generate()).status, 409)
+  await warden(url + '/status', approval)
+  assert.equal((await other(url + '/qr', { purpose: 'exit' })).status, 404)
+  assert.equal((await generate('entry')).status, 409)
+  const first = (await generate()).data.token
+  assert.match((await scan(first)).data.error, /window/)
+  await change({
+    departureDate: new Date(date(-2)),
+    'tokens.0.expiresAt': new Date(0),
+  })
+  assert.match((await scan(first)).data.error, /expired/)
+  const replaced = (await generate()).data.token
+  const exit = (await generate()).data.token
+  assert.match((await scan(replaced)).data.error, /replaced/)
+  assert.equal((await scan(exit, false)).data.name, 'student')
+  assert.equal((await student(url)).data.tokens, undefined)
+  const scans = await Promise.all([scan(exit), scan(exit)])
+  assert.deepEqual(scans.map((r) => r.status).sort(), [200, 409])
+  assert.match((await scan(exit)).data.error, /already used/)
+  assert.equal((await generate()).status, 409)
+  const old = (await generate('entry')).data.token
+  await warden(url + '/status', { status: 'revoked' })
+  assert.match((await scan(old)).data.error, /revoked/)
+  await change({ returnDate: new Date(date(-1)) })
+  const entry = (await generate('entry')).data.token
+  assert.equal((await scan(entry)).data.late, true)
+  assert.equal((await scan(entry)).status, 409)
+  const saved = await Outpass.findOne({ outpassId: id })
+  assert.equal(saved.movementStatus, 'returned')
+  assert.deepEqual(
+    saved.movements.map((m) => m.movementType),
+    ['exit', 'entry'],
+  )
+  assert.ok(!JSON.stringify(saved).includes(exit))
+  assert.equal(saved.audit.filter((a) => a.action === 'qr_verified').length, 2)
+  const stats = (await guard('guard/summary')).data
+  assert.equal(stats.count, 2)
+  assert.ok(stats.failures.length)
 })

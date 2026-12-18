@@ -1,4 +1,5 @@
-﻿import cookieParser from 'cookie-parser'
+import guard from './routes/guard.js'
+import cookieParser from 'cookie-parser'
 import passes from './routes/outpasses.js'
 import auth from './routes/auth.js'
 import express from 'express'
@@ -42,6 +43,7 @@ app.use((req, res, next) => {
 })
 app.use('/api/auth', auth)
 app.use('/api/outpasses', passes)
+app.use('/api/guard', guard)
 app.use((req, res) => res.status(404).json({ error: 'Route not found' }))
 app.use((error, req, res, next) => {
   if (error.code === 11000)
