@@ -1,3 +1,4 @@
+import { hostels } from '../config/hostels.js'
 import { Router } from 'express'
 import { rateLimit } from 'express-rate-limit'
 
@@ -6,6 +7,7 @@ import * as auth from '../controllers/auth.js'
 import User from '../models/User.js'
 
 const router = Router()
+router.get('/hostels', (req, res) => res.json(hostels))
 const limit = rateLimit({
   windowMs: 900000,
   limit: 40,

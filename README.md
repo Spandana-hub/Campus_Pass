@@ -24,7 +24,7 @@ npm.cmd --prefix client ci
 npm.cmd --prefix server run setup
 ```
 
-Setup creates `server/.env` from the example, generates independent signing and OTP secrets and two random staff passwords. It leaves existing settings untouched. The client uses local defaults without an environment file.
+Setup creates `server/.env` from the example, generates independent signing and OTP secrets and a random guard password. It leaves existing settings untouched. The client uses local defaults without an environment file.
 
 ### Start the services
 
@@ -58,15 +58,23 @@ Use separate browser profiles for the three roles. Tabs in one profile share a l
 | Role | Email | Password |
 | --- | --- | --- |
 | Student | Register with a unique address such as learner@example.test | Choose at least ten characters |
-| Warden | warden@campuspass.test | WARDEN_PASSWORD in server/.env |
+| Boys' hostel wardens | bh1.warden@campuspass.test through bh5.warden@campuspass.test | BH1_WARDEN_PASSWORD through BH5_WARDEN_PASSWORD |
+| Girls' hostel wardens | gh1.warden@campuspass.test through gh3.warden@campuspass.test | GH1_WARDEN_PASSWORD through GH3_WARDEN_PASSWORD |
+| Second guard | guard2@campuspass.test | GUARD_02_PASSWORD |
 | Guard | guard@campuspass.test | GUARD_PASSWORD in server/.env |
 
-1. Register a student in **Hostel A**, the demo warden's assigned hostel. Read the six-digit code from the API terminal. Console mode sends no email. Use the latest code within five minutes. Resend after one minute or restart registration after expiry.
+1. Register a student in **BH1** and sign in as bh1.warden@campuspass.test in the warden profile. Read the six-digit code from the API terminal. Console mode sends no email. Use the latest code within five minutes. Resend after one minute or restart registration after expiry.
 2. Sign in as the student and submit a trip starting two minutes from now with a later return. Check the duration. Open the warden portal and find the pending request or its notification.
 3. Open the pass, add remarks and approve. Check the student's updated status and bell. To test offline delivery, close the student's tab before making a decision and reopen it afterward.
 4. Near departure, generate an exit QR. In the guard portal, allow camera access on localhost or HTTPS. For a one-computer demo, expand **Manual verification code** and paste it into the guard form. Wait until departure to check the code.
 5. Compare the preview with the physical student ID and confirm exit. Rechecking that code should report that it has already been used. The student now appears outside.
 6. Generate a new entry QR and confirm the return. Look for both movements, the warden's analytics and the audit trail. To see a late return, wait until the expected return has passed before confirming entry.
+
+### Institute-managed staff
+
+Only students self-register. The development operator manages fictional staff in [the roster](server/config/staff.js). Each BH hostel has a male warden and each GH hostel has a female warden. Assignment is checked during provisioning. Authorization uses the signed-in role and assigned hostel. Student hostel selection is self-reported for the demo.
+
+To add a staff account, add a unique entry to the roster and rerun the seed command. It appends generated passwords for new accounts to the ignored server/.env and leaves existing records unchanged. Never publish these values. Existing Hostel A demo records remain accessible with the original account. For an institute deployment, use verified enrollment records and individual staff invitations instead of local demo passwords.
 
 ### Common setup issues
 
@@ -142,7 +150,7 @@ See [server defaults](server/.env.example) and [client defaults](client/.env.exa
 | EMAIL_DOMAIN | Optional registration domain without @ |
 | EMAIL_MODE | console for local testing or smtp for actual delivery. Production rejects console mode |
 | SMTP_HOST, SMTP_PORT, SMTP_FROM, SMTP_USER, SMTP_PASS | SMTP relay, port, verified sender and credentials. Port 587 uses STARTTLS |
-| WARDEN_PASSWORD, GUARD_PASSWORD | Development seed passwords. Changing them does not reset existing accounts |
+| Per-hostel warden and guard password keys | Development seed passwords. Changing them does not reset existing accounts |
 | VITE_API_URL, VITE_SOCKET_URL | Public API and socket origins. Keep secrets out of all Vite settings |
 
 ## REST API
@@ -152,6 +160,7 @@ Paths below are relative to `/api`. Requests that change data require the config
 | Method | Path | Input or result |
 | --- | --- | --- |
 | GET | /health | API and database state |
+| GET | /auth/hostels | Hostel codes grouped by residence type |
 | POST | /auth/register | name, email, enrollmentNumber, hostel, roomNumber, password, confirmPassword |
 | POST | /auth/verify-otp, /auth/resend-otp | email and code for verification, email for resend |
 | POST | /auth/login, /auth/logout | email, password and role for login, empty object for logout |

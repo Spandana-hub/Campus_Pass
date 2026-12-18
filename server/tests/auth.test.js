@@ -63,10 +63,11 @@ test('student verification, access controls and recovery', async (t) => {
     confirmPassword: password,
     role: 'warden',
     name: 'Test Student',
-    hostel: 'Hostel A',
+    hostel: 'BH1',
     roomNumber: '1',
     enrollmentNumber: 'TEST-01',
   }
+  await request('register', 400, { ...body, hostel: 'BH6' })
   await request('register', 403, body, 'https://example.org')
   assert.match(
     (await request('register', 202, body)).message,

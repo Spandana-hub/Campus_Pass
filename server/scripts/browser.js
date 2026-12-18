@@ -61,7 +61,7 @@ try {
         passwordHash: await bcrypt.hash(password, 4),
         isEmailVerified: true,
         employeeId: role,
-        assignedHostels: ['A'],
+        assignedHostels: role === 'warden' ? ['GH1'] : [],
       })
     const p = await browser.newPage({
       viewport: { width: role === 'warden' ? 1280 : 390, height: 850 },
@@ -79,13 +79,14 @@ try {
       for (const [key, value] of Object.entries({
         name: 'Test Student',
         enrollmentNumber: 'TEST-01',
-        hostel: 'A',
+
         roomNumber: '101',
         email,
         password,
         confirmPassword: password,
       }))
         await p.locator('[name=' + key + ']').fill(value)
+      await p.locator('select[name=hostel]').selectOption('GH1')
       await p.getByText('Create account', { exact: true }).click()
       await p.getByText(/backend terminal/).waitFor()
       await p.locator('[name=code]').fill(code)

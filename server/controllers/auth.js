@@ -1,3 +1,4 @@
+import { hostels } from '../config/hostels.js'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import User from '../models/User.js'
@@ -52,10 +53,16 @@ export async function register({ email, body }, res) {
     'Email or enrollment already registered.',
     409,
   )
+  const hostel = field(body.hostel)
+  check(Object.hasOwn(hostels, hostel), 'Choose a listed hostel.')
+  check(
+    !email.endsWith('@campuspass.test'),
+    'This domain is reserved for staff demos.',
+  )
   const registration = {
     name: field(body.name),
     enrollmentNumber,
-    hostel: field(body.hostel),
+    hostel,
     roomNumber: field(body.roomNumber, 16),
     passwordHash: await bcrypt.hash(password(body), 12),
   }

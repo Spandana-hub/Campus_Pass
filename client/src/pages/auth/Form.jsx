@@ -44,6 +44,15 @@ export default function Form({ page }) {
   const [message, setMessage] = useState(state?.message)
   const [title, ...fields] = pages[page]
   const login = page === 'login'
+  const [hostels, setHostels] = useState({})
+  React.useEffect(() => {
+    if (page === 'register')
+      api('hostels')
+        .then(setHostels)
+        .catch(() =>
+          setMessage('Could not load hostels. Check the API and reload.'),
+        )
+  }, [page])
   async function submit(event) {
     event.preventDefault()
     const data = Object.fromEntries(new FormData(event.currentTarget))
@@ -90,6 +99,11 @@ export default function Form({ page }) {
       <h1>{title}</h1>
       <form onSubmit={submit}>
         {login && (
+          <p>
+            Wardens and security guards sign in with institute-issued accounts.
+          </p>
+        )}
+        {login && (
           <fieldset aria-label="Choose your portal">
             {['student', 'warden', 'guard'].map((role) => (
               <label key={role}>
@@ -105,6 +119,31 @@ export default function Form({ page }) {
           </fieldset>
         )}
         {fields.map((key) => {
+          if (key === 'hostel')
+            return (
+              <label key={key}>
+                Hostel
+                <select name="hostel" required defaultValue="">
+                  <option value="" disabled>
+                    Select your hostel
+                  </option>
+                  {['boys', 'girls'].map((group) => (
+                    <optgroup
+                      key={group}
+                      label={
+                        group === 'boys' ? "Boys' hostels" : "Girls' hostels"
+                      }
+                    >
+                      {Object.keys(hostels)
+                        .filter((h) => hostels[h] === group)
+                        .map((code) => (
+                          <option key={code}>{code}</option>
+                        ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </label>
+            )
           const secret = /password/i.test(key)
           return (
             <label key={key}>

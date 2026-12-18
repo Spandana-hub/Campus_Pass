@@ -132,6 +132,7 @@ label {
   font-size: 14px;
   font-weight: 600;
 }
+select[name='hostel'],
 input:not([type='radio']) {
   width: 100%;
   border: 1px solid #cdd4e4;
@@ -188,7 +189,8 @@ textarea {
   main:not(:has(.desk)) h1 {
     font-size: 26px;
   }
-  .desk input:not([type='radio']) {
+  .desk select[name='hostel'],
+  input:not([type='radio']) {
     min-width: 0;
   }
   .desk .pair label {
