@@ -52,7 +52,10 @@ try {
   await ui.listen()
   browser = await chromium.launch({ channel: 'chrome', headless: true })
   async function login(role) {
-    const email = role + '@example.test'
+    const email =
+      role === 'student'
+        ? 'campuspass-demo@iiita.ac.in'
+        : role + '@example.test'
     if (role !== 'student')
       await User.create({
         role,
@@ -87,11 +90,17 @@ try {
       }))
         await p.locator('[name=' + key + ']').fill(value)
       await p.locator('select[name=hostel]').selectOption('GH1')
+      await p.locator('[name=email]').fill('demo@example.test')
+      await p.getByText('Create account', { exact: true }).click()
+      await p
+        .getByText('Use an address ending in @iiita.ac.in.', { exact: true })
+        .waitFor()
+      await p.locator('[name=email]').fill(email)
       await p.getByText('Create account', { exact: true }).click()
       await p.getByText(/backend terminal/).waitFor()
       await p.locator('[name=code]').fill(code)
       await p.getByText('Continue', { exact: true }).click()
-      await p.getByText(/Email verified/).waitFor()
+      await p.getByText(/Registration complete/).waitFor()
     } else await p.goto(process.env.CLIENT_URL + '/login')
     await p.locator('input[value="' + role + '"]').check()
     await p.locator('[name=email]').fill(email)

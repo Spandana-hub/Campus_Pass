@@ -15,7 +15,7 @@ const pages = {
     'password',
     'confirmPassword',
   ],
-  'verify-otp': ['Verify your email', 'email', 'code'],
+  'verify-otp': ['Enter your registration code', 'email', 'code'],
   'forgot-password': ['Recover your account', 'email'],
   'reset-password': [
     'Choose a new password',
@@ -44,11 +44,12 @@ export default function Form({ page }) {
   const [message, setMessage] = useState(state?.message)
   const [title, ...fields] = pages[page]
   const login = page === 'login'
-  const [hostels, setHostels] = useState({})
+  const [config, setConfig] = useState(null)
+  const hostels = config?.hostels ?? {}
   React.useEffect(() => {
     if (page === 'register')
-      api('hostels')
-        .then(setHostels)
+      api('registration-config')
+        .then(setConfig)
         .catch(() =>
           setMessage('Could not load hostels. Check the API and reload.'),
         )
@@ -56,6 +57,12 @@ export default function Form({ page }) {
   async function submit(event) {
     event.preventDefault()
     const data = Object.fromEntries(new FormData(event.currentTarget))
+    if (page === 'register' && !config) return
+    if (
+      page === 'register' &&
+      data.email.trim().toLowerCase().split('@')[1] !== config?.domain
+    )
+      return setMessage('Use an address ending in @' + config.domain + '.')
     const action = event.nativeEvent.submitter?.value || page
     setBusy(true)
     setMessage('')
@@ -97,11 +104,16 @@ export default function Form({ page }) {
     <section>
       <small>HOSTEL OUTPASS MANAGEMENT</small>
       <h1>{title}</h1>
+      {page === 'register' && config && (
+        <p>
+          Student addresses must end in <strong>@{config.domain}</strong>.{' '}
+          {config.consoleMode &&
+            'Use fictional details. The code appears in the backend terminal and does not prove mailbox ownership.'}
+        </p>
+      )}
       <form onSubmit={submit}>
         {login && (
-          <p>
-            Wardens and security guards sign in with institute-issued accounts.
-          </p>
+          <p>Wardens and security guards use preconfigured demo accounts.</p>
         )}
         {login && (
           <fieldset aria-label="Choose your portal">
@@ -192,7 +204,7 @@ export default function Form({ page }) {
           </p>
         )}
         {message && <p role="status">{message}</p>}
-        <button disabled={busy}>
+        <button disabled={busy || (page === 'register' && !config)}>
           {busy
             ? 'Please wait…'
             : login

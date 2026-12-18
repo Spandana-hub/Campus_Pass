@@ -2,7 +2,7 @@
 
 CampusPass is a local MERN portfolio project for managing hostel leave. It replaces a paper approval slip with a request, a recorded warden decision and two one-time gate checks. A warden can answer two different questions at a glance — who has permission to leave, and who is actually outside?
 
-Use fictional student records for the demo. This project has no connection to an official college account system.
+CampusPass is an independent portfolio demo inspired by IIIT Allahabad. Use fictional student records and a unique demo password. The @iiita.ac.in check only validates the domain string. Console OTP cannot verify mailbox ownership or enrollment. This project has no connection to an official college account system.
 
 | Portal | What you can do |
 | --- | --- |
@@ -57,7 +57,7 @@ Use separate browser profiles for the three roles. Tabs in one profile share a l
 
 | Role | Email | Password |
 | --- | --- | --- |
-| Student | Register with a unique address such as learner@example.test | Choose at least ten characters |
+| Student | Register with a unique address such as campuspass-demo@iiita.ac.in | Choose at least ten characters |
 | Boys' hostel wardens | bh1.warden@campuspass.test through bh5.warden@campuspass.test | BH1_WARDEN_PASSWORD through BH5_WARDEN_PASSWORD |
 | Girls' hostel wardens | gh1.warden@campuspass.test through gh3.warden@campuspass.test | GH1_WARDEN_PASSWORD through GH3_WARDEN_PASSWORD |
 | Second guard | guard2@campuspass.test | GUARD_02_PASSWORD |
@@ -147,7 +147,7 @@ See [server defaults](server/.env.example) and [client defaults](client/.env.exa
 | NODE_ENV, PORT, CLIENT_URL | Development, 5000 and http://localhost:5173 by default |
 | MONGO_URI | Defaults to mongodb://127.0.0.1:27017/campuspass |
 | JWT_SECRET, OTP_SECRET | Distinct private values of at least 32 characters |
-| EMAIL_DOMAIN | Optional registration domain without @ |
+| EMAIL_DOMAIN | Exact student registration domain without @. Defaults to iiita.ac.in even when blank |
 | EMAIL_MODE | console for local testing or smtp for actual delivery. Production rejects console mode |
 | SMTP_HOST, SMTP_PORT, SMTP_FROM, SMTP_USER, SMTP_PASS | SMTP relay, port, verified sender and credentials. Port 587 uses STARTTLS |
 | Per-hostel warden and guard password keys | Development seed passwords. Changing them does not reset existing accounts |
@@ -160,6 +160,7 @@ Paths below are relative to `/api`. Requests that change data require the config
 | Method | Path | Input or result |
 | --- | --- | --- |
 | GET | /health | API and database state |
+| GET | /auth/registration-config | Student domain, hostel options and console mode flag |
 | GET | /auth/hostels | Hostel codes grouped by residence type |
 | POST | /auth/register | name, email, enrollmentNumber, hostel, roomNumber, password, confirmPassword |
 | POST | /auth/verify-otp, /auth/resend-otp | email and code for verification, email for resend |

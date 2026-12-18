@@ -37,6 +37,10 @@ function Home() {
       <small>HOSTEL OUTPASS MANAGEMENT</small>
       <h1>Choose your portal</h1>
       <p>
+        Independent student project inspired by IIIT Allahabad. Use demo
+        credentials only.
+      </p>
+      <p>
         Request a trip, review hostel applications or verify a pass at the gate.
       </p>
       {roles.map((role) => (
