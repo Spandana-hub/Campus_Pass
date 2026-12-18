@@ -49,7 +49,10 @@ test('outpass workflow, scopes and concurrent writes', async (t) => {
     headers.cookie = auth.headers.get('set-cookie').split(';')[0]
     return async (path = '', body) => {
       const r = await fetch(
-        base + (path.startsWith('guard/') ? path : 'outpasses' + path),
+        base +
+          (/^(guard|analytics|movements|audit-logs)/.test(path)
+            ? path
+            : 'outpasses' + path),
         {
           headers,
           method: body ? (path.endsWith('/status') ? 'PATCH' : 'POST') : 'GET',
@@ -203,4 +206,64 @@ test('outpass workflow, scopes and concurrent writes', async (t) => {
   const stats = (await guard('guard/summary')).data
   assert.equal(stats.count, 2)
   assert.ok(stats.failures.length)
+  await t.test(
+    'report accuracy, privacy, filtering and pagination',
+    async () => {
+      const overview = 'analytics/overview'
+      assert.equal((await student(overview)).status, 403)
+      assert.equal((await student('audit-logs')).status, 403)
+      assert.equal((await guard('movements')).status, 403)
+      assert.equal((await wrong('movements?hostel=A')).status, 403)
+      assert.equal((await wrong('audit-logs')).data.total, 0)
+      assert.equal((await other('movements')).data.total, 0)
+      assert.equal((await wrong(overview)).data.approvalRate, null)
+      const summary = (await warden(overview)).data
+      assert.deepEqual(summary.totals, {
+        total: 3,
+        approved: 0,
+        rejected: 1,
+        revoked: 2,
+        pending: 0,
+      })
+      assert.equal(summary.returned, 1)
+      assert.equal(summary.days.at(-1).exit, 1)
+      assert.equal(summary.days.at(-1).entry, 1)
+      const own = (await student('movements')).data
+      assert.equal(own.total, 2)
+      assert.ok(!own.rows[0].actor)
+      const entries = (
+        await warden('movements?search=STUD&action=entry&hostel=A&id=' + id)
+      ).data
+      assert.equal(entries.total, 1)
+      assert.equal(entries.rows[0].late, true)
+      assert.equal(entries.rows[0].actor.name, 'guard')
+      assert.equal((await warden('movements?from=2024-02-31')).status, 400)
+      assert.equal((await warden('movements?to=2000-01-01')).data.total, 0)
+      assert.equal((await warden('audit-logs?page=-1')).status, 400)
+      const failures = (
+        await warden('audit-logs?action=duplicate_scan&search=guard')
+      ).data
+      assert.ok(failures.total >= 2)
+      assert.equal(failures.rows[0].outcome, 'failure')
+      const first = (await warden('audit-logs')).data
+      assert.equal(first.rows.length, 10)
+      assert.ok((await warden('audit-logs?page=2')).data.rows.length)
+      assert.ok(!JSON.stringify(first).includes('tokenHash'))
+      const outsideStudent = await User.findOne({ name: 'other' })
+      await Outpass.create({
+        outpassId: 'CP-OVERDUE',
+        studentId: outsideStudent.id,
+        hostel: 'A',
+        status: 'approved',
+        movementStatus: 'outside',
+        returnDate: new Date(date(-1)),
+        actualExitTime: new Date(date(-2)),
+      })
+      const updated = (await warden(overview)).data
+      assert.equal(updated.approvalRate, 50)
+      assert.equal(updated.hostels[0].total, 4)
+      assert.equal(updated.overdue, 1)
+      assert.equal(updated.outside[0].id, 'CP-OVERDUE')
+    },
+  )
 })

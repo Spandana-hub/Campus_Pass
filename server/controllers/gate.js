@@ -13,7 +13,7 @@ const Failure = mongoose.model(
     actorId: { type: mongoose.Schema.Types.ObjectId, index: true },
     actorRole: String,
     resourceType: String,
-    resourceId: String,
+    resourceId: { type: String, index: true },
     action: String,
     outcome: String,
     createdAt: Date,

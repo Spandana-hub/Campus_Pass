@@ -1,3 +1,4 @@
+import reports from './routes/reports.js'
 import notifications from './routes/notifications.js'
 import guard from './routes/guard.js'
 import cookieParser from 'cookie-parser'
@@ -42,6 +43,7 @@ app.use((req, res, next) => {
     return res.status(403).json({ error: 'Invalid request origin or headers.' })
   next()
 })
+app.use('/api', reports)
 app.use('/api/auth', auth)
 app.use('/api/notifications', notifications)
 app.use('/api/outpasses', passes)
