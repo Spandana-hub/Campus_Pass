@@ -1,0 +1,39 @@
+.photo{position:relative;display:block;text-align:center;background:#edf0ff;color:#3439a5;padding:14px;border-radius:10px;overflow:hidden}
+.photo input[type=file]{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+.photo:focus-within{outline:2px solid #494cc0}
+.gate video{width:100%;max-height:56dvh;object-fit:contain;background:#112346}
+@media(max-width:800px){
+ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-text-size-adjust:100%}
+ .desk{min-height:100dvh}
+ button,.desk nav a,select,input:not([type=radio]),.inbox dialog button,.bar button{min-height:44px}
+ .desk select,.desk textarea,select[name=hostel],input:not([type=radio]){font-size:16px;max-width:100%;min-width:0}
+ input[type=date],input[type=datetime-local]{appearance:none;background:white;color:inherit}
+ input::-webkit-date-and-time-value{text-align:left}
+ fieldset label{display:flex;align-items:center;min-height:44px;margin:0}
+ .desk aside{gap:12px;padding:14px 16px}
+ .desk nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ .desk nav a{display:grid;place-items:center;text-align:center;padding:6px 2px}
+ .workspace{padding:18px 14px}
+ .workspace section{margin-top:14px}
+ .workspace .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px;margin-top:16px}
+ .stats article{padding:13px}
+ .stats strong{font-size:24px}
+ .workspace>.bar{gap:8px}
+ .inbox dialog{max-height:85dvh;overscroll-behavior:contain;padding:16px}
+ .desk .filters{gap:8px}
+ .desk .filters label{margin:5px 0}
+ .ticket{padding:12px}
+ .ticket img{width:100%;max-width:300px}
+}
+@media(max-width:680px){
+ .desk table,.desk tbody,.desk tr{display:block}
+ .desk thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .desk tbody tr{margin-bottom:12px;border:1px solid #dce3f3;border-radius:12px;padding:6px 12px}
+ .desk tbody td,.desk tbody td:nth-child(2){display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;max-width:none;text-align:right;white-space:normal;overflow-wrap:anywhere;padding:10px 0}
+ .desk tbody td:before{content:attr(data-label);color:#586684;text-align:left;flex:none;font-size:12px}
+ .desk tbody td:last-child{border:0}
+ .desk tbody td a{padding:6px 0}
+ .desk .filters{display:grid;grid-template-columns:minmax(0,1fr)}
+ .desk .filters>*{min-width:0}
+ .desk .filters input{width:100%}
+}

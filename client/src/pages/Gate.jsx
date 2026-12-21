@@ -136,7 +136,7 @@ function Camera({ onCode, close }) {
       {error ? (
         <p role="alert">{error}</p>
       ) : (
-        <video muted playsInline ref={video} />
+        <video autoPlay muted playsInline ref={video} />
       )}
       <button className="quiet" onClick={close}>
         Close camera
@@ -163,6 +163,30 @@ export default function Gate({ user, logout, error }) {
   useEffect(() => {
     refresh()
   }, [revision])
+  async function scanPhoto(event){
+    const file=event.target.files?.[0]
+    event.target.value=''
+    if(!file)return
+    if(file.size>15*1024*1024)return setMessage('Choose a photo smaller than 15 MB.')
+    setBusy(true)
+    const url=URL.createObjectURL(file)
+    try{
+      const image=new Image()
+      image.src=url
+      await image.decode()
+      const scale=Math.min(1,1600/Math.max(image.naturalWidth,image.naturalHeight))
+      const canvas=document.createElement('canvas')
+      const w=canvas.width=Math.round(image.naturalWidth*scale)
+      const h=canvas.height=Math.round(image.naturalHeight*scale)
+      const ctx=canvas.getContext('2d')
+      ctx.drawImage(image,0,0,w,h)
+      const {default:decode}=await import('jsqr')
+      const qr=decode(ctx.getImageData(0,0,w,h).data,w,h)
+      if(!qr)throw Error()
+      await verify(qr.data)
+    }catch{setMessage('Could not read the QR. Try a clearer photo or enter the token.')}
+    finally{URL.revokeObjectURL(url);setBusy(false)}
+  }
   async function verify(value, confirm = false) {
     setCamera(false)
     setBusy(true)
@@ -225,6 +249,9 @@ export default function Gate({ user, logout, error }) {
           >
             Scan with camera
           </button>
+          <label className="photo">Scan QR from photo
+            <input type="file" accept="image/*" disabled={busy} onChange={scanPhoto}/>
+          </label>
           <form
             onSubmit={(e) => {
               e.preventDefault()
@@ -235,7 +262,7 @@ export default function Gate({ user, logout, error }) {
               Manual token
               <input
                 type="text"
-                autoComplete="off"
+                autoCapitalize="none" autoCorrect="off" autoComplete="off"
                 spellCheck={false}
                 required
                 value={token}

@@ -43,7 +43,7 @@ function Table({ head, rows }) {
           {rows.map((row, i) => (
             <tr key={i}>
               {row.map((v, j) => (
-                <td key={j}>{v}</td>
+                <td key={j} data-label={head[j]}>{v}</td>
               ))}
             </tr>
           ))}

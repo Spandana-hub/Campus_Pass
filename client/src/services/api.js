@@ -1,5 +1,5 @@
 ﻿export async function request(path, body, method = 'POST') {
-  const base = import.meta.env.VITE_API_URL || 'http://localhost:5000'
+  const base = import.meta.env.MODE === 'mobile' ? '' : import.meta.env.VITE_API_URL || 'http://localhost:5000'
   const response = await fetch(base + '/api/' + path, {
     credentials: 'include',
     ...(body && {

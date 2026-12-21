@@ -1,4 +1,5 @@
-import { chromium } from 'playwright-core'
+const ios = process.argv.includes("--ios")
+import { chromium, webkit, devices } from 'playwright-core'
 import { randomUUID } from 'node:crypto'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
@@ -52,7 +53,7 @@ try {
   api.listen(5014, '127.0.0.1')
   await once(api, 'listening')
   await ui.listen()
-  browser = await chromium.launch({ channel: 'chrome', headless: true })
+  browser = ios ? await webkit.launch() : await chromium.launch({ channel: 'chrome', headless: true })
   async function login(role) {
     const email =
       role === 'student' ? 'iib2024001@iiita.ac.in' : role + '@example.test'
@@ -67,6 +68,7 @@ try {
         assignedHostels: role === 'warden' ? ['GH1'] : [],
       })
     const p = await browser.newPage({
+      ...devices[ios ? 'iPhone 13' : 'Pixel 5'],
       viewport: { width: role === 'warden' ? 1280 : 390, height: 850 },
     })
     p.setDefaultTimeout(9000)
@@ -140,7 +142,12 @@ try {
   for (const purpose of ['exit', 'entry']) {
     await s.getByText('Generate ' + purpose + ' QR').click()
     const token = await s.locator('.ticket code').textContent()
-    if (purpose === 'exit') {
+    if (purpose === 'exit' && ios) {
+      const src = await s.locator('.ticket img').getAttribute('src')
+      await g.locator('input[type=file]').setInputFiles({
+        name:'pass.png', mimeType:'image/png', buffer:Buffer.from(src.split(',')[1],'base64')
+      })
+    } else if (purpose === 'exit') {
       const image = await s.locator('.ticket img').getAttribute('src')
       // Simulate a webcam with the actual generated QR image.
       await g.evaluate((src) => {

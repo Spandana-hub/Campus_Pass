@@ -246,18 +246,18 @@ function Records({ data, user, page, base }) {
               <tbody>
                 {rows.map((p) => (
                   <tr key={p.outpassId}>
-                    <td>
+                    <td data-label="Outpass">
                       <Link to={base + '/pass/' + p.outpassId}>
                         {p.outpassId}
                       </Link>
                     </td>
-                    <td>
+                    <td data-label={user.role==='student'?'Destination':'Student'}>
                       {user.role === 'student'
                         ? p.destination
                         : p.studentId.name + ' · ' + p.hostel}
                     </td>
-                    <td>{time(p.departureDate)}</td>
-                    <td>{badge(p.status)}</td>
+                    <td data-label="Departure">{time(p.departureDate)}</td>
+                    <td data-label="Status">{badge(p.status)}</td>
                   </tr>
                 ))}
               </tbody>

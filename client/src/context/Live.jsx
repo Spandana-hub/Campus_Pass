@@ -10,10 +10,10 @@ export function LiveProvider({ children }) {
   const [inbox, reload] = useState(0)
   useEffect(() => {
     const socket = io(
-      import.meta.env.VITE_SOCKET_URL ||
+      import.meta.env.MODE === 'mobile' ? window.location.origin : import.meta.env.VITE_SOCKET_URL ||
         import.meta.env.VITE_API_URL ||
         'http://localhost:5000',
-      { withCredentials: true, autoConnect: false },
+      { withCredentials: true, autoConnect: false, transports:['websocket','polling'],tryAllTransports:true },
     )
     const refresh = () => update((n) => n + 1)
     const notify = () => reload((n) => n + 1)
@@ -33,8 +33,14 @@ export function LiveProvider({ children }) {
       setOnline(false)
       if (err.message === 'Sign in required') setUser(null)
     })
+    const resume=()=>{if(document.visibilityState==='visible'){
+      if(!socket.connected)socket.connect()
+      else {refresh();notify()}
+    }}
+    document.addEventListener('visibilitychange',resume)
     socket.connect()
     return () => {
+      document.removeEventListener('visibilitychange',resume)
       socket.removeAllListeners()
       socket.disconnect()
     }
