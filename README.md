@@ -2,7 +2,7 @@
 
 CampusPass is a local MERN portfolio project for managing hostel leave. It replaces a paper approval slip with a request, a recorded warden decision and two one-time gate checks. A warden can answer two different questions at a glance — who has permission to leave, and who is actually outside?
 
-CampusPass is an independent portfolio demo inspired by IIIT Allahabad. Use fictional student records and a unique demo password. The @iiita.ac.in check only validates the domain string. Console OTP cannot verify mailbox ownership or enrollment. This project has no connection to an official college account system.
+CampusPass is an independent portfolio demo inspired by IIIT Allahabad. Use fictional student records and a unique demo password. Registration matches IIB (IT-BI), IEC (ECE) or IIT (IT), a four-digit year and three digits to the exact email prefix at @iiita.ac.in. This validates format and consistency only. Console OTP cannot verify mailbox ownership or enrollment. This project has no connection to an official college account system.
 
 | Portal | What you can do |
 | --- | --- |
@@ -57,7 +57,7 @@ Use separate browser profiles for the three roles. Tabs in one profile share a l
 
 | Role | Email | Password |
 | --- | --- | --- |
-| Student | Register with a unique address such as campuspass-demo@iiita.ac.in | Choose at least ten characters |
+| Student | Enter a fictional enrollment such as IEC2024001. Email is generated automatically. | Choose at least ten characters |
 | Boys' hostel wardens | bh1.warden@campuspass.test through bh5.warden@campuspass.test | BH1_WARDEN_PASSWORD through BH5_WARDEN_PASSWORD |
 | Girls' hostel wardens | gh1.warden@campuspass.test through gh3.warden@campuspass.test | GH1_WARDEN_PASSWORD through GH3_WARDEN_PASSWORD |
 | Second guard | guard2@campuspass.test | GUARD_02_PASSWORD |

@@ -53,9 +53,7 @@ try {
   browser = await chromium.launch({ channel: 'chrome', headless: true })
   async function login(role) {
     const email =
-      role === 'student'
-        ? 'campuspass-demo@iiita.ac.in'
-        : role + '@example.test'
+      role === 'student' ? 'iib2024001@iiita.ac.in' : role + '@example.test'
     if (role !== 'student')
       await User.create({
         role,
@@ -81,21 +79,17 @@ try {
       )
       for (const [key, value] of Object.entries({
         name: 'Test Student',
-        enrollmentNumber: 'TEST-01',
+        enrollmentNumber: 'iib2024001',
 
         roomNumber: '101',
-        email,
         password,
         confirmPassword: password,
       }))
         await p.locator('[name=' + key + ']').fill(value)
       await p.locator('select[name=hostel]').selectOption('GH1')
-      await p.locator('[name=email]').fill('demo@example.test')
-      await p.getByText('Create account', { exact: true }).click()
-      await p
-        .getByText('Use an address ending in @iiita.ac.in.', { exact: true })
-        .waitFor()
-      await p.locator('[name=email]').fill(email)
+      assert.equal(await p.locator('[name=email]').inputValue(), email)
+      assert.equal(await p.locator('[name=email]').isEditable(), false)
+      await p.getByText('Branch · IT-BI').waitFor()
       await p.getByText('Create account', { exact: true }).click()
       await p.getByText(/backend terminal/).waitFor()
       await p.locator('[name=code]').fill(code)

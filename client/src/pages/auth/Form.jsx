@@ -45,6 +45,9 @@ export default function Form({ page }) {
   const [title, ...fields] = pages[page]
   const login = page === 'login'
   const [config, setConfig] = useState(null)
+  const [roll, setRoll] = useState('')
+  const branch = config?.branches?.[roll.slice(0, 3)]
+  const validRoll = branch && /^[A-Z]{3}[0-9]{7}$/.test(roll)
   const hostels = config?.hostels ?? {}
   React.useEffect(() => {
     if (page === 'register')
@@ -58,11 +61,10 @@ export default function Form({ page }) {
     event.preventDefault()
     const data = Object.fromEntries(new FormData(event.currentTarget))
     if (page === 'register' && !config) return
-    if (
-      page === 'register' &&
-      data.email.trim().toLowerCase().split('@')[1] !== config?.domain
-    )
-      return setMessage('Use an address ending in @' + config.domain + '.')
+    if (page === 'register' && !validRoll)
+      return setMessage(
+        'Enter a valid enrollment number, for example IEC2024001.',
+      )
     const action = event.nativeEvent.submitter?.value || page
     setBusy(true)
     setMessage('')
@@ -156,6 +158,39 @@ export default function Form({ page }) {
                 </select>
               </label>
             )
+          if (key === 'enrollmentNumber')
+            return (
+              <label key={key}>
+                Enrollment number
+                <input
+                  required
+                  name={key}
+                  value={roll}
+                  onChange={(e) => setRoll(e.target.value.trim().toUpperCase())}
+                  placeholder="IEC2024001"
+                  aria-describedby="roll-help"
+                />
+                <div id="roll-help" aria-live="polite">
+                  {validRoll
+                    ? 'Branch · ' + branch
+                    : 'IIB (IT-BI), IEC (ECE) or IIT (IT), then four-digit year and three-digit roll number.'}
+                </div>
+              </label>
+            )
+          if (page === 'register' && key === 'email')
+            return (
+              <label key={key}>
+                College email (automatic)
+                <input
+                  name="email"
+                  type="email"
+                  readOnly
+                  value={
+                    validRoll ? roll.toLowerCase() + '@' + config.domain : ''
+                  }
+                />
+              </label>
+            )
           const secret = /password/i.test(key)
           return (
             <label key={key}>
@@ -182,13 +217,7 @@ export default function Form({ page }) {
                   ] || 80
                 }
                 pattern={
-                  key === 'code'
-                    ? '[0-9]{6}'
-                    : key === 'enrollmentNumber'
-                      ? '[A-Za-z0-9\\-]+'
-                      : !secret
-                        ? '.*\\S.*'
-                        : undefined
+                  key === 'code' ? '[0-9]{6}' : !secret ? '.*\\S.*' : undefined
                 }
               />
             </label>
