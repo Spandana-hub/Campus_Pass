@@ -206,3 +206,9 @@ The browser test uses Playwright Core with installed Chrome on ports 5184 and 50
 - Embedded history grows with QR replacements. Plan retention and archival, server-side pagination for application lists and inboxes, and database-level analytics for larger datasets.
 - The demo has no external push service, institutional sign-on or independent security assessment. Before deployment, review privacy, access controls, backups, HTTPS, monitoring and recovery procedures.
 
+
+### Restricted Brevo testing
+
+For local development, set EMAIL_MODE=restricted and OTP_TEST_EMAIL to a single authorized enrollment address in server/.env. The recipient stays server-side. Other users receive terminal codes. The selected recipient uses Brevo SMTP on port 587 with STARTTLS for registration, resends and recovery. A failed delivery never prints that code. Production rejects this mode.
+
+Set SMTP_USER to the Brevo SMTP login, SMTP_PASS to the SMTP key and SMTP_FROM to a verified bare sender address. Run npm.cmd --prefix server run check:brevo to verify authentication without sending mail. Restart the API, then request a new code. Changing delivery channels invalidates the old code. Switch back to EMAIL_MODE=console and restart to disable email. EMAIL_MODE=smtp enables general delivery and is unsuitable for this restricted demo.

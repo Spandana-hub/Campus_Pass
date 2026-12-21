@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import User from '../models/User.js'
 import OTP from '../models/OTP.js'
-import { check, issue, consume } from '../services/otp.js'
+import { check, issue, consume, channel } from '../services/otp.js'
 import { cookie } from '../middleware/auth.js'
 
 function field(value, max = 80) {
@@ -35,8 +35,8 @@ function password(body) {
   return value
 }
 
-function deliveryHint() {
-  return process.env.EMAIL_MODE === 'console'
+function deliveryHint(email) {
+  return channel(email) === 'console'
     ? 'Development mode — find the six-digit code in the backend terminal. No email is sent.'
     : 'Check your email for the six-digit code.'
 }
@@ -70,7 +70,7 @@ export async function register({ email, body }, res) {
     'Email or enrollment already registered.',
     409,
   )
-  const hostel = field(body.hostel)
+  const hostel = field(body.hostel).toUpperCase()
   check(Object.hasOwn(hostels, hostel), 'Choose a listed hostel.')
   check(
     !email.endsWith('@campuspass.test'),
@@ -84,7 +84,7 @@ export async function register({ email, body }, res) {
     passwordHash: await bcrypt.hash(password(body), 12),
   }
   await issue(email, 'verify', registration)
-  res.status(202).json({ message: deliveryHint() })
+  res.status(202).json({ message: deliveryHint(email) })
 }
 
 export async function resend({ email }, res) {
@@ -97,7 +97,7 @@ export async function resend({ email }, res) {
   check(pending, 'Please register again to start verification.')
   checkStudentEmail(email, pending.registration.enrollmentNumber)
   await issue(email, 'verify', pending.registration)
-  res.json({ message: deliveryHint() })
+  res.json({ message: deliveryHint(email) })
 }
 
 export async function verify({ email, body }, res) {
@@ -124,7 +124,8 @@ export async function forgot({ email }, res) {
     }
   }
   res.json({
-    message: 'If your account exists, use the latest code. ' + deliveryHint(),
+    message:
+      'If your account exists, use the latest code. ' + deliveryHint(email),
   })
 }
 

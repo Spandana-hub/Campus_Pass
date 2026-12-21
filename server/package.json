@@ -6,6 +6,7 @@
     "test": "tests"
   },
   "scripts": {
+    "check:brevo": "node scripts/check-brevo.js",
     "test": "node --test",
     "dev": "node --watch server.js",
     "start": "node server.js",

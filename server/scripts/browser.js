@@ -14,7 +14,9 @@ const vite = await import(pathToFileURL(requireClient.resolve('vite')))
 const password = randomUUID()
 Object.assign(process.env, {
   NODE_ENV: 'test',
-  EMAIL_MODE: 'console',
+  EMAIL_MODE: 'restricted',
+  OTP_TEST_EMAIL: 'iit2024999@iiita.ac.in',
+  SMTP_PASS: '',
   EMAIL_DOMAIN: '',
   OTP_SECRET: randomUUID(),
   JWT_SECRET: randomUUID(),
@@ -86,7 +88,12 @@ try {
         confirmPassword: password,
       }))
         await p.locator('[name=' + key + ']').fill(value)
-      await p.locator('select[name=hostel]').selectOption('GH1')
+      const hostel = p.locator('select[name=hostel]')
+      assert.equal(await hostel.inputValue(), '')
+      assert.deepEqual(await hostel.locator('optgroup option').allTextContents(), [
+        'BH1', 'BH2', 'BH3', 'BH4', 'BH5', 'GH1', 'GH2', 'GH3',
+      ])
+      await hostel.selectOption('GH1')
       assert.equal(await p.locator('[name=email]').inputValue(), email)
       assert.equal(await p.locator('[name=email]').isEditable(), false)
       await p.getByText('Branch · IT-BI').waitFor()

@@ -75,7 +75,7 @@ test('student verification, access controls and recovery', async (t) => {
     confirmPassword: password,
     role: 'warden',
     name: 'Test Student',
-    hostel: 'BH1',
+    hostel: ' gh3 ',
     roomNumber: '1',
     enrollmentNumber: 'iec2024001',
   }
@@ -104,7 +104,9 @@ test('student verification, access controls and recovery', async (t) => {
   await request('login', 401, body)
   body.role = 'student'
   await request('login', 200, body)
-  assert.equal((await request('me', 200)).role, 'student')
+  const profile = await request('me', 200)
+  assert.equal(profile.role, 'student')
+  assert.equal(profile.hostel, 'GH3')
   await request('portal/warden', 403)
   await request('portal/guard', 403)
   await request('portal/student', 200)
