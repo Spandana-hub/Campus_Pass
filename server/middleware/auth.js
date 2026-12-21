@@ -5,7 +5,7 @@ import { check } from '../services/otp.js'
 export const cookie = {
   httpOnly: true,
   sameSite: 'strict',
-  secure: process.env.NODE_ENV === 'production',
+  secure: process.env.NODE_ENV === 'production' || process.env.CLIENT_URL?.startsWith('https://') === true,
   path: '/',
 }
 

@@ -212,3 +212,21 @@ The browser test uses Playwright Core with installed Chrome on ports 5184 and 50
 For local development, set EMAIL_MODE=restricted and OTP_TEST_EMAIL to a single authorized enrollment address in server/.env. The recipient stays server-side. Other users receive terminal codes. The selected recipient uses Brevo SMTP on port 587 with STARTTLS for registration, resends and recovery. A failed delivery never prints that code. Production rejects this mode.
 
 Set SMTP_USER to the Brevo SMTP login, SMTP_PASS to the SMTP key and SMTP_FROM to a verified bare sender address. Run npm.cmd --prefix server run check:brevo to verify authentication without sending mail. Restart the API, then request a new code. Changing delivery channels invalidates the old code. Switch back to EMAIL_MODE=console and restart to disable email. EMAIL_MODE=smtp enables general delivery and is unsuitable for this restricted demo.
+
+## Test on Android or iPhone
+
+Connect both devices to the same trusted private Wi-Fi. From the repository root, run `npm.cmd --prefix server run db` in PowerShell. In a second terminal run `npm.cmd --prefix server run mobile`. Keep MongoDB and the mobile server running. Open the printed URL on both devices or scan the terminal QR with your phone. Use different devices or separate browser profiles for different roles.
+
+The default demo uses unencrypted HTTP on port 5443. Anyone who can reach the port can access the sign-in page. Use fictional data and throwaway passwords only. Each run starts a separate local database with the usual staff emails and a temporary staff password printed in that terminal. Register a demo student such as IIB2024001 and read the OTP in that terminal. No Brevo messages are sent. Use Scan QR from photo or manual entry if live camera access is blocked. Stop with Ctrl+C to clean up the temporary database. Forced shutdown may leave temporary data behind.
+
+If the wrong network adapter is selected, set `$env:MOBILE_HOST` to the PC's private Wi-Fi IPv4 address before starting. Only allow private network firewall access. No MongoDB port sharing is needed.
+
+For existing accounts and the configured email mode, set both MOBILE_CERT and MOBILE_KEY to paths outside the repository for a trusted TLS certificate and private key covering that IP. This serves the configured database through the app over HTTPS. Use only on an authorized network and never bypass certificate warnings. Use the same mobile server URL for all participants so live updates reach everyone.
+
+## Use your existing account on Android or iPhone
+
+Install [Tailscale](https://tailscale.com/download) on Windows and your phone. Connect both using the same personal Tailscale login. Use an untagged PC with MagicDNS enabled. The Tailscale login controls access to the site. Your CampusPass login stays the same.
+
+From the project root start MongoDB with `npm.cmd --prefix server run db`. In another PowerShell window run `npm.cmd --prefix server run phone`. Follow Tailscale Serve's HTTPS setup link if prompted. Wait for Serve to confirm the address, then scan the terminal QR code or open the printed HTTPS address on your phone. Use that address on the laptop too for shared real-time updates. Keep the PC awake and the command running. Stop with Ctrl+C.
+
+This mode uses the main database and restricted Brevo settings from server/.env. Sign in without registering again. Only OTP_TEST_EMAIL receives mail for registration and password recovery. Other demo codes appear in the phone server terminal. This command requires a private Tailscale Serve proxy on HTTPS port 8443 and binds the app to loopback. Do not use Funnel. The separate mobile command still creates a temporary HTTP demo with no email delivery.

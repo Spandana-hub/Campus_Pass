@@ -7,7 +7,9 @@ export function attachRealtime(server, app) {
   const origin = process.env.CLIENT_URL || 'http://localhost:5173'
   const io = new Server(server, {
     cors: { origin, credentials: true },
-    allowRequest: (req, done) => done(null, req.headers.origin === origin),
+    allowRequest: (req, done) => done(null, req.headers.origin === origin ||
+      (!req.headers.origin && req.method === 'GET' && req.headers.host === new URL(origin).host &&
+       req.headers['sec-fetch-site'] === 'same-origin')),
   })
   app.set('io', io)
   io.engine.use(cookieParser())

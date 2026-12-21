@@ -13,6 +13,8 @@
     "db": "node scripts/database.js",
     "seed": "node scripts/seed.js",
     "setup": "node scripts/setup.js",
+    "phone": "npm --prefix ../client run build -- --mode mobile && node scripts/phone.js",
+    "mobile": "npm --prefix ../client run build -- --mode mobile && node scripts/mobile.js",
     "e2e": "node scripts/browser.js"
   },
   "keywords": [],
