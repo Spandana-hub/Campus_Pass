@@ -55,7 +55,7 @@ test('student verification, access controls and recovery', async (t) => {
     assert.ok(!data.passwordHash && !data.code && !data.token)
     return data
   }
-  const email = 'campuspass-demo@iiita.ac.in'
+  const email = 'iec2024001@iiita.ac.in'
   for (const invalid of [
     'test@example.test',
     'test@sub.iiita.ac.in',
@@ -77,8 +77,9 @@ test('student verification, access controls and recovery', async (t) => {
     name: 'Test Student',
     hostel: 'BH1',
     roomNumber: '1',
-    enrollmentNumber: 'TEST-01',
+    enrollmentNumber: 'iec2024001',
   }
+  await request('register', 400, { ...body, email: 'iit2024001@iiita.ac.in' })
   await request('register', 400, { ...body, hostel: 'BH6' })
   await request('register', 403, body, 'https://example.org')
   assert.match(
@@ -116,4 +117,15 @@ test('student verification, access controls and recovery', async (t) => {
   await request('login', 200, body)
   await request('logout', 200, {})
   await request('me', 401)
+})
+import { checkStudentEmail } from '../controllers/auth.js'
+test('branch format and enrollment pairing', () => {
+  process.env.EMAIL_DOMAIN = 'iiita.ac.in'
+  for (const id of ['IIT2025001', 'IEC2024017', 'IIB2023012'])
+    checkStudentEmail(id.toLowerCase() + '@iiita.ac.in', id)
+  for (const id of ['ABC2024001', 'IEC202401', 'IIT20240012', 'IIB20A4001'])
+    assert.throws(() =>
+      checkStudentEmail(id.toLowerCase() + '@iiita.ac.in', id),
+    )
+  assert.throws(() => checkStudentEmail('iit2024001@iiita.ac.in', 'IEC2024001'))
 })

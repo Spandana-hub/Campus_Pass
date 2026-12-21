@@ -43,24 +43,28 @@ function deliveryHint() {
 export function studentDomain() {
   return process.env.EMAIL_DOMAIN?.trim().toLowerCase() || 'iiita.ac.in'
 }
-function checkStudentEmail(email) {
+export const branches = { IIB: 'IT-BI', IEC: 'ECE', IIT: 'IT' }
+export function checkStudentEmail(email, enrollment) {
   const [local, domain] = email.split('@')
   check(
     domain === studentDomain(),
     'Use an address ending in @' + studentDomain() + '.',
   )
   check(
-    !local.startsWith('.') &&
-      !local.endsWith('.') &&
-      !local.includes('..') &&
-      local.length <= 64,
-    'Invalid email.',
+    Object.hasOwn(branches, local.slice(0, 3).toUpperCase()) &&
+      /^[a-z]{3}[0-9]{7}$/.test(local),
+    'Invalid student email format.',
   )
+  if (enrollment !== undefined)
+    check(
+      enrollment === local.toUpperCase(),
+      'Email must match the enrollment number.',
+    )
 }
 export async function register({ email, body }, res) {
   checkStudentEmail(email)
   const enrollmentNumber = field(body.enrollmentNumber, 32).toUpperCase()
-  check(/^[A-Z0-9-]+$/.test(enrollmentNumber), 'Invalid enrollment number.')
+  checkStudentEmail(email, enrollmentNumber)
   check(
     !(await User.exists({ $or: [{ email }, { enrollmentNumber }] })),
     'Email or enrollment already registered.',
@@ -91,6 +95,7 @@ export async function resend({ email }, res) {
     expiresAt: { $gt: new Date() },
   })
   check(pending, 'Please register again to start verification.')
+  checkStudentEmail(email, pending.registration.enrollmentNumber)
   await issue(email, 'verify', pending.registration)
   res.json({ message: deliveryHint() })
 }
@@ -98,6 +103,7 @@ export async function resend({ email }, res) {
 export async function verify({ email, body }, res) {
   checkStudentEmail(email)
   const { registration } = await consume(email, 'verify', body.code)
+  checkStudentEmail(email, registration.enrollmentNumber)
   await User.create({
     ...registration,
     email,

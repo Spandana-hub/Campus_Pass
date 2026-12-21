@@ -12,6 +12,7 @@ router.get('/registration-config', (req, res) =>
   res.json({
     hostels,
     domain: auth.studentDomain(),
+    branches: auth.branches,
     consoleMode: process.env.EMAIL_MODE === 'console',
   }),
 )
