@@ -8,6 +8,13 @@
       body: JSON.stringify(body),
     }),
   })
+  // A sleeping or restarting host can return an HTML gateway page.
+  // Never automatically repeat a submission that may already have succeeded.
+  if (!response.headers.get('content-type')?.includes('application/json')) {
+    throw new Error(
+      'CampusPass is temporarily unavailable. Wait a minute, then refresh to check the status before trying again.',
+    )
+  }
   const data = await response.json()
   if (!response.ok) throw new Error(data.error || 'Request failed')
   return data
