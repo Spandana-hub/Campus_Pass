@@ -7,6 +7,7 @@ import { Auth, AuthProvider } from './context/Auth'
 import Form from './pages/auth/Form'
 import { api } from './services/api'
 
+const cloud = import.meta.env.MODE === 'cloud'
 const roles = ['student', 'warden', 'guard']
 function Portal({ role }) {
   const { user, setUser } = useContext(Auth)
@@ -66,6 +67,7 @@ export default function App() {
               <b>CP</b> CampusPass
             </Link>
           </header>
+          {cloud && <p role="note">Independent student project. Only the designated student can register or reset a password.</p>}
           <Routes>
             <Route path="/" element={<Home />} />
             {[

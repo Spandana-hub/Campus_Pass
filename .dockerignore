@@ -1,0 +1,17 @@
+**
+!client/package*.json
+!client/index.html
+!client/src/**
+!server/package*.json
+!server/app.js
+!server/cloud.js
+!server/config/*.js
+!server/controllers/*.js
+!server/middleware/*.js
+!server/models/*.js
+!server/routes/*.js
+!server/services/*.js
+**/.env*
+**/*.key
+**/*.pem
+**/node_modules

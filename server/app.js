@@ -9,8 +9,11 @@ import helmet from 'helmet'
 import cors from 'cors'
 import mongoose from 'mongoose'
 
+import { installCloudSite } from './config/cloudSite.js'
+
 const app = express()
 app.use(helmet())
+if (process.env.CAMPUSPASS_CLOUD === '1') installCloudSite(app)
 app.use(
   cors({
     origin: process.env.CLIENT_URL || 'http://localhost:5173',

@@ -10,7 +10,7 @@ export function LiveProvider({ children }) {
   const [inbox, reload] = useState(0)
   useEffect(() => {
     const socket = io(
-      import.meta.env.MODE === 'mobile' ? window.location.origin : import.meta.env.VITE_SOCKET_URL ||
+      ['mobile', 'cloud'].includes(import.meta.env.MODE) ? window.location.origin : import.meta.env.VITE_SOCKET_URL ||
         import.meta.env.VITE_API_URL ||
         'http://localhost:5000',
       { withCredentials: true, autoConnect: false, transports:['websocket','polling'],tryAllTransports:true },

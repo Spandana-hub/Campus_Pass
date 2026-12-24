@@ -1,4 +1,5 @@
 import { randomInt, createHmac } from 'node:crypto'
+import { sendCloudCode } from './cloudMail.js'
 import nodemailer from 'nodemailer'
 import OTP from '../models/OTP.js'
 
@@ -10,6 +11,13 @@ export function check(condition, message, status = 400) {
 export function validateConfig() {
   const { JWT_SECRET, OTP_SECRET, EMAIL_MODE, NODE_ENV, SMTP_HOST, SMTP_FROM } =
     process.env
+  if (process.env.CAMPUSPASS_CLOUD === '1') {
+    if (NODE_ENV !== 'production' || EMAIL_MODE !== 'brevo-api' ||
+        !process.env.BREVO_API_KEY || !process.env.BREVO_SENDER ||
+        !process.env.CLOUD_STUDENT_EMAIL || !OTP_SECRET || OTP_SECRET === JWT_SECRET)
+      throw Error('Incomplete cloud mail settings')
+    return
+  }
   if (
     !['console', 'smtp', 'restricted'].includes(EMAIL_MODE) ||
     (EMAIL_MODE === 'restricted' &&
@@ -68,6 +76,8 @@ function digest(email, purpose, code) {
 
 export async function issue(email, purpose, registration) {
   validateConfig()
+  const cloud = process.env.CAMPUSPASS_CLOUD === '1'
+  if (cloud) check(email === process.env.CLOUD_STUDENT_EMAIL, 'Account unavailable.', 403)
   const restricted =
     process.env.EMAIL_MODE === 'restricted' && channel(email) === 'smtp'
   const transport = restricted ? brevoTransport() : null
@@ -96,6 +106,15 @@ export async function issue(email, purpose, registration) {
   if (channel(email) === 'console') {
     console.info('Development OTP', email, purpose, code)
     return
+  }
+  if (cloud) {
+    try {
+      await sendCloudCode(email, purpose, code)
+      return
+    } catch {
+      await OTP.deleteOne({ email, purpose, otpHash })
+      check(false, 'Email delivery failed. Try again later.', 503)
+    }
   }
   const port = Number(env.SMTP_PORT || 587)
   const mail =

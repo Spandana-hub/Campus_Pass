@@ -1,0 +1,26 @@
+name: CampusPass cloud checks
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --prefix client
+      - run: npm ci --prefix server
+      - run: npm --prefix server test
+      - run: npm --prefix server run test:cloud
+      - run: docker build -t campuspass-check .

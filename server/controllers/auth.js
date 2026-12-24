@@ -147,6 +147,9 @@ export async function reset({ email, body }, res) {
 }
 
 export async function login({ email, body }, res) {
+  if (process.env.CAMPUSPASS_CLOUD === '1')
+    check(email === process.env.CLOUD_STUDENT_EMAIL || email.endsWith('@campuspass.test'),
+      'Check your portal, email and password.', 401)
   const user = await User.findOne({ email, isEmailVerified: true }).select(
     '+passwordHash',
   )

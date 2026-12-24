@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: campuspass
+    runtime: docker
+    plan: free
+    autoDeployTrigger: "off"
+    healthCheckPath: /api/health
+    envVars:
+      - key: CLOUD_MONGO_URI
+        sync: false
+      - key: CLOUD_JWT_SECRET
+        sync: false
+      - key: CLOUD_OTP_SECRET
+        sync: false
+      - key: CLOUD_STAFF_HASHES
+        sync: false
+      - key: CLOUD_STUDENT_EMAIL
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: BREVO_SENDER
+        sync: false

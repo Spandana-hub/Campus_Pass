@@ -7,6 +7,7 @@ import * as auth from '../controllers/auth.js'
 import User from '../models/User.js'
 
 const router = Router()
+const cloud = process.env.CAMPUSPASS_CLOUD === '1'
 router.get('/hostels', (req, res) => res.json(hostels))
 router.get('/registration-config', (req, res) =>
   res.json({
@@ -29,7 +30,11 @@ for (const [path, handler] of Object.entries({
   'forgot-password': auth.forgot,
   'reset-password': auth.reset,
 }))
-  router.post('/' + path, limit, auth.emailAddress, handler)
+  router.post('/' + path, limit, auth.emailAddress, (req, res, next) => {
+    if (cloud && path !== 'login' && req.email !== process.env.CLOUD_STUDENT_EMAIL)
+      return res.status(403).json({ error: 'Only the configured student can request a code.' })
+    next()
+  }, handler)
 
 router.get('/me', authenticate, (req, res) => res.json(req.user))
 for (const role of ['student', 'warden', 'guard'])
