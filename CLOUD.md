@@ -28,3 +28,11 @@ Render supplies PORT and RENDER_EXTERNAL_URL. For a custom domain set CLOUD_ORIG
 Check /api/health, then register the permitted student once using a new password. Local records and credentials are not imported. Only that mailbox receives registration and reset codes. The server provisions the eight fictional wardens and two guards at startup. Staff use their private credentials and have no email recovery. Test with separate browser profiles, including live updates and the iPhone camera. Never give out the owner's password or email codes.
 
 Use the Render dashboard to stop the service or roll back if verification fails. The laptop and private phone commands are independent.
+
+## Running the hosted demo
+
+For routine use, open [CampusPass](https://campuspass-3uki.onrender.com). Before a presentation, check [API health](https://campuspass-3uki.onrender.com/api/health) for an online API and connected database. The laptop can remain off when using the hosted app from a phone.
+
+The hosted Phase 9 deployment uses optional Web Push, restricted Brevo return emails and a GitHub Actions deadline check scheduled every five minutes. See [alert setup](ALERTS.md) for device permissions, secrets and scheduling limitations. A new deployment needs its own settings.
+
+For application updates, push the tested commit to main and use Render's manual deployment controls. Verify the live commit and health endpoint afterward. Documentation-only changes need no deployment.

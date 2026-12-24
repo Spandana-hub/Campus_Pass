@@ -1,10 +1,19 @@
 # CampusPass
 
-[Phase 9 return reminders and alert settings](ALERTS.md)
+[Open CampusPass](https://campuspass-3uki.onrender.com) · [Return reminders and alert settings](ALERTS.md) · [Cloud setup](CLOUD.md)
 
-[Cloud demo preparation and test instructions](CLOUD.md) cover the separate Render build with restricted Brevo delivery. The instructions below describe local development and private phone access.
+CampusPass is a MERN application for managing hostel leave. It replaces a paper approval slip with a request, a recorded warden decision and two one-time gate checks. Wardens can see who has permission to leave and who is actually outside.
 
-CampusPass is a local MERN portfolio project for managing hostel leave. It replaces a paper approval slip with a request, a recorded warden decision and two one-time gate checks. A warden can answer two different questions at a glance — who has permission to leave, and who is actually outside?
+## Hosted demo
+
+The hosted app runs on Render with MongoDB Atlas. Open the link on a phone or laptop without starting local services, connecting to Tailscale or redeploying. Allow a minute for [Render to wake up](https://render.com/docs/free) after inactivity.
+
+The live demo restricts registration and password recovery to one designated student. Staff credentials are private. For a walkthrough, use separate browser profiles for the student, assigned warden and guard. To try the workflow with your own fictional accounts, follow the local setup below.
+
+1. Submit an evening trip (6 PM–10:30 PM IST by default) or select a later return date for a home visit.
+2. Approve the request as the assigned warden. During the approved window, verify the exit QR and confirm departure as the guard.
+3. Check the student and warden inboxes. While the student is outside, reminders follow the approved return time. At the deadline, both receive an overdue alert.
+4. Verify a fresh entry QR and confirm return. Check the movement history and the student's on-campus status.
 
 CampusPass is an independent portfolio demo inspired by IIIT Allahabad. Use fictional student records and a unique demo password. Registration matches IIB (IT-BI), IEC (ECE) or IIT (IT), a four-digit year and three digits to the exact email prefix at @iiita.ac.in. This validates format and consistency only. Console OTP cannot verify mailbox ownership or enrollment. This project has no connection to an official college account system.
 
@@ -208,7 +217,7 @@ The browser test uses Playwright Core with installed Chrome on ports 5184 and 50
 - Use one API process. Overlap protection and rate limiting use process memory. Multiple instances need coordinated writes and socket delivery.
 - Local console OTP demonstrates the flow without proving ownership of a real mailbox. Use approved sender settings and a verified student roster before any institutional trial.
 - Embedded history grows with QR replacements. Plan retention and archival, server-side pagination for application lists and inboxes, and database-level analytics for larger datasets.
-- The demo has no external push service, institutional sign-on or independent security assessment. Before deployment, review privacy, access controls, backups, HTTPS, monitoring and recovery procedures.
+- Device alerts require permission and delivery is best effort. The demo has no institutional sign-on or independent security assessment. Before institutional use, review privacy, access controls, backups, monitoring and recovery procedures.
 
 
 ### Restricted Brevo testing
