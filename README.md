@@ -1,24 +1,93 @@
 # CampusPass
 
-**Hostel outpass management for students, wardens and security guards.**
+**A hostel outpass system for students, wardens and security guards**
 
-[Hosted app](https://campuspass-3uki.onrender.com) · [Run locally](DEVELOPMENT.md#run-locally) · [Notification setup](ALERTS.md) · [Cloud deployment](CLOUD.md)
+[Student dashboard](#student-dashboard) · [Warden dashboard](#warden-dashboard) · [Security guard dashboard](#security-guard-dashboard) · [Architecture](#architecture) · [Hosted app](https://campuspass-3uki.onrender.com)
 
-CampusPass tracks two separate events. A warden approves a trip, and a guard confirms when the student actually leaves. That distinction lets wardens see who is outside, who is due back soon and who is overdue.
+A student has permission to leave at 6 PM. At 6:03 PM, is she outside campus? CampusPass keeps the warden's approval separate from the guard's exit confirmation. Until the guard confirms the exit, the student still appears on campus.
 
-> **Demo access** — This independent portfolio project models eight hostels at IIIT Allahabad (BH1–BH5 and GH1–GH3). The hosted app is restricted to a designated student and preconfigured staff. To try all three roles with fictional accounts, follow the [local walkthrough](DEVELOPMENT.md#demonstrate-a-complete-trip).
+The three portals share one trip record across **eight hostels** (BH1–BH5 and GH1–GH3). Each role sees the information it needs to request leave, review a trip or verify a movement.
 
-## How a trip works
+> **No login needed for this walkthrough.** These screenshots show the running application with fictional accounts and simulated times. CampusPass is an independent portfolio project inspired by IIIT Allahabad. The hosted app restricts access to designated accounts. [Run it locally](DEVELOPMENT.md#run-locally) to try all three roles.
 
-| Step | Who | What happens |
+## Follow one trip
+
+Asha, a student in GH1, wants to visit family in Civil Lines. Follow the same outpass ID across the screenshots to see how each decision changes her status. All times are in IST.
+
+### Student dashboard
+
+**1. Register and sign in.** A student enters an enrollment number, selects a hostel and provides a room number. CampusPass derives the college email address from the enrollment number. The student completes OTP verification and signs in through the Student portal. Wardens and guards use preconfigured staff accounts.
+
+**2. Request an outpass.** Asha selects **New outpass**, enters the purpose and destination, and checks the dates. The form defaults to 6:00–10:30 PM and calculates the duration. For a multi-day home visit, she can choose a later return date. The server checks for overlapping active requests before accepting the application.
+
+<details>
+<summary>View the completed application form</summary>
+
+![New outpass form showing a four-and-a-half-hour family visit to Civil Lines](docs/screenshots/apply.png)
+
+</details>
+
+**3. Track the decision.** The request starts as **Pending**. Asha can open the pass from **Recent applications** or check the notification bell. The screenshot shows her dashboard after approval. Notice that the pass is **Approved** while her location still reads **On campus**.
+
+![Student dashboard showing one approved outpass and an on-campus status](docs/screenshots/student.png)
+
+### Warden dashboard
+
+**4. Find the request.** The GH1 warden sees Asha's pending application in **Recent applications**. The server limits the warden's access to assigned hostels. The **Outside** and **Overdue** counters track actual movement separately from application decisions.
+
+![GH1 warden dashboard with one pending request, zero students outside and zero overdue](docs/screenshots/warden.png)
+
+**5. Review and decide.** The warden opens the outpass ID to check the student, room, destination, purpose and time window. The warden can add remarks and select **Approve** or **Reject**. The student receives the decision through the inbox. A rejected request cannot generate an exit QR.
+
+<details>
+<summary>View the warden’s review screen and decision controls</summary>
+
+![Warden review showing trip details, optional remarks and approval and rejection buttons](docs/screenshots/review.png)
+
+</details>
+
+### Security guard dashboard
+
+**6. Verify the exit.** At 6:05 PM, Asha opens the approved pass and generates an exit QR. The guard scans it with a camera, uploads a QR image or enters the manual code. CampusPass displays a preview so the guard can compare the name, enrollment number and hostel with the student's physical ID.
+
+**7. Confirm departure.** The screenshot shows the moment before confirmation. Selecting **Confirm exit** records the time, consumes the code and changes Asha's status to **Outside campus**. The student and warden receive an exit notification. The guard can also monitor upcoming deadlines, overdue trips and recent failed checks.
+
+<p align="center">
+  <img src="docs/screenshots/guard.png" width="460" alt="Security guard dashboard showing the student identity preview and Confirm exit button">
+</p>
+
+### Return reminders
+
+**8. Monitor the approved deadline.** The server checks trips that have a confirmed exit and no recorded return. For Asha's 10:30 PM deadline, these are the alerts she would receive if she stayed outside.
+
+| Time | Event | Recipient |
 | --- | --- | --- |
-| 1. Apply | Student | Select a hostel, destination and travel dates. Evening trips default to 6:00–10:30 PM IST. Home visits can span several days. |
-| 2. Review | Warden | Approve or reject requests for assigned hostels. The student receives the decision. |
-| 3. Exit | Guard | Scan the exit QR, check the student's identity and confirm departure. The dashboard now shows the student as outside. |
-| 4. Remind | CampusPass | Remind students who are still outside. At the deadline, alert the student and assigned warden if the student has not returned. |
-| 5. Return | Guard | Verify a fresh entry QR. The system records the return, flags any delay and stops reminders. |
+| 9:30 PM | One hour remaining | Student |
+| 10:00 PM | 30 minutes remaining | Student |
+| 10:15 PM | 15 minutes remaining | Student |
+| 10:30 PM | Return overdue | Student and assigned warden |
 
-**Example** — A student leaves at 6:00 PM with an approved return time of 10:30 PM. If still outside, they receive reminders at **9:30, 10:00 and 10:15 PM**. Returning at 9:45 PM cancels the last two reminders and the overdue alert.
+The schedule follows the approved return date and time, including multi-day trips. The inbox keeps a history. Users can enable device alerts, and the designated cloud student can opt into return emails. [Set up notifications](ALERTS.md)
+
+### Return and reporting
+
+**9. Record the return.** Asha returns early at 6:52 PM. She generates a fresh entry QR and the guard verifies and confirms it. CampusPass marks her **On campus** and stops reminders, so none of the alerts in the table fire for this trip. A late return would still be accepted and recorded with the delay.
+
+<details>
+<summary>View the 6:05 PM exit and 6:52 PM entry in movement history</summary>
+
+![Movement history with matching exit and entry records for the same outpass](docs/screenshots/movements.png)
+
+</details>
+
+**10. Review the records.** The student can look up past trips in **Movements**. The warden can use **Analytics** to compare approvals with gate traffic and **Audit history** to review individual actions. In this example, one approval led to one exit and one return.
+
+<details>
+<summary>View the warden’s approval and gate traffic report</summary>
+
+![Warden analytics showing one approval, one exit, one entry and no overdue students](docs/screenshots/analytics.png)
+
+</details>
 
 ## Architecture
 
