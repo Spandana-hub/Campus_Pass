@@ -1,0 +1,7 @@
+.alertSettings { padding: 12px 0; border-block: 1px solid #dce3f3; margin: 12px 0; }
+.alertSettings summary { cursor: pointer; color: #3439a5; font-weight: 650; padding: 8px 0; }
+.alertSettings button { margin: 4px 6px 4px 0; }
+.gate .gateCounts { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit,minmax(112px,1fr)); margin: 16px 0; }
+.gateCounts div { padding: 12px; background: #edf1fc; border-radius: 12px; font-size: 13px; }
+.gateCounts strong { display: block; font-size: 22px; }
+.gateCounts .urgent { background: #ffebeb; color: #94202a; }

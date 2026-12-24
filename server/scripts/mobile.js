@@ -33,6 +33,7 @@ site.use((req,res,next)=>{
  next()
 })
 
+site.get(['/sw.js', '/manifest.webmanifest'], express.static(dist))
 site.use('/assets',express.static(resolve(dist,'assets'),{fallthrough:false}))
 site.get(/^(?!\/api(?:\/|$)).*/,(_,res)=>res.type('html').send(tls?html:html.replace('<body>','<body><div style="padding:10px;background:#fff1ce;text-align:center">Temporary Wi-Fi demo · Register again with fictional details and a throwaway password. Codes appear only in the mobile server terminal. No email is sent.</div>')))
 site.use(app)

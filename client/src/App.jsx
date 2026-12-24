@@ -1,3 +1,4 @@
+import { stopPush } from './pages/AlertSettings'
 import { LiveProvider } from './context/Live'
 import Gate from './pages/Gate'
 import Dashboard from './pages/Dashboard'
@@ -16,6 +17,7 @@ function Portal({ role }) {
   if (user.role !== role) return <Navigate to="/unauthorized" replace />
   async function logout() {
     try {
+      await stopPush().catch(() => {})
       await api('logout', {})
     } catch (err) {
       setError(err.message)

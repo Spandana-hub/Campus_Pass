@@ -11,11 +11,12 @@ const statuses = ['pending', 'approved', 'rejected', 'revoked']
 const time = (value) =>
   value
     ? new Date(value).toLocaleString('en-IN', {
+        timeZone: 'Asia/Kolkata',
         dateStyle: 'medium',
         timeStyle: 'short',
       })
     : '—'
-const day = (value) => new Date(value).toLocaleDateString('sv-SE')
+const day = (value) => new Date(value).toLocaleDateString('sv-SE', { timeZone: 'Asia/Kolkata' })
 const badge = (status) => <span className={status}>{status}</span>
 
 function Details({ pass, warden, refresh }) {

@@ -2,6 +2,8 @@ import React, { useState, useEffect, useContext, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { Live } from '../context/Live'
 import { request } from '../services/api'
+import AlertSettings from './AlertSettings'
+import './alerts.css'
 import './inbox.css'
 
 export default function Inbox({ base }) {
@@ -76,6 +78,7 @@ export default function Inbox({ base }) {
             Mark all as read
           </button>
         </div>
+        <AlertSettings />
         {error ? (
           <p role="alert">{error}</p>
         ) : !rows ? (

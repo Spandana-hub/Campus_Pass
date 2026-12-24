@@ -43,6 +43,7 @@ function ownerOnly(req, res, next) {
   next()
 }
 site.use(ownerOnly)
+site.get(['/sw.js', '/manifest.webmanifest'], express.static(dist))
 site.use('/assets', express.static(resolve(dist, 'assets'), { fallthrough: false }))
 site.get(/^(?!\/api(?:\/|$)).*/, (_, res) => res.type('html').send(html))
 site.use(app)

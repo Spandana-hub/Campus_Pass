@@ -114,9 +114,11 @@ try {
   }
   const [s, w, g] = await Promise.all(['student', 'warden', 'guard'].map(login))
   await s.getByText('New outpass').click()
+  assert.match(await s.getByLabel('Departure').inputValue(), /T18:00$/)
+  assert.match(await s.getByLabel('Expected return').inputValue(), /T22:30$/)
   const future = (hours) => {
     const d = new Date(Date.now() + hours * 3600000)
-    return new Date(+d - d.getTimezoneOffset() * 60000)
+    return new Date(+d + 330 * 60000)
       .toISOString()
       .slice(0, 16)
   }

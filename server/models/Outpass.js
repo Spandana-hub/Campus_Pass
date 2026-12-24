@@ -28,6 +28,7 @@ const schema = new Schema(
     revokedBy: user,
     revokedAt: Date,
     revocationRemarks: String,
+    deadlineStage: String,
     actualExitTime: Date,
     actualReturnTime: Date,
     activeHash: String,
@@ -64,6 +65,7 @@ const schema = new Schema(
   { timestamps: true },
 )
 schema.index({ studentId: 1, status: 1, departureDate: 1 })
+schema.index({ movementStatus: 1, returnDate: 1 })
 schema.index({ hostel: 1, createdAt: -1 })
 schema.index({ 'tokens.tokenHash': 1 }, { unique: true, sparse: true })
 schema.index(

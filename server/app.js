@@ -1,3 +1,5 @@
+import { runDeadlines } from './routes/deadlines.js'
+import alerts from './routes/alerts.js'
 import reports from './routes/reports.js'
 import notifications from './routes/notifications.js'
 import guard from './routes/guard.js'
@@ -33,6 +35,9 @@ app.get('/api/health', (req, res) => {
     })
 })
 
+if (process.env.CAMPUSPASS_CLOUD === '1')
+  app.post('/api/jobs/deadlines', runDeadlines)
+
 app.use(cookieParser())
 app.use((req, res, next) => {
   res.set('Cache-Control', 'no-store')
@@ -46,6 +51,7 @@ app.use((req, res, next) => {
     return res.status(403).json({ error: 'Invalid request origin or headers.' })
   next()
 })
+app.use('/api/alerts', alerts)
 app.use('/api', reports)
 app.use('/api/auth', auth)
 app.use('/api/notifications', notifications)

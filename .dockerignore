@@ -2,6 +2,7 @@
 !client/package*.json
 !client/index.html
 !client/src/**
+!client/public/**
 !server/package*.json
 !server/app.js
 !server/cloud.js

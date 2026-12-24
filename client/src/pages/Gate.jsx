@@ -162,6 +162,8 @@ export default function Gate({ user, logout, error }) {
   }
   useEffect(() => {
     refresh()
+    const timer = setInterval(refresh, 60000)
+    return () => clearInterval(timer)
   }, [revision])
   async function scanPhoto(event){
     const file=event.target.files?.[0]
@@ -216,6 +218,13 @@ export default function Gate({ user, logout, error }) {
       <small>SECURITY · {user.name}</small>
       <h1>Gate verification</h1>
       {stats && <p>{stats.count} movements confirmed by you</p>}
+      {stats?.monitoring && <div className="gateCounts" aria-label="Campus movements">
+        {Object.entries({ outside: 'Outside', dueSoon: 'Due in 30 min', overdue: 'Overdue',
+          exits: 'Exits today', entries: 'Returns today', late: 'Late today' }).map(([key, label]) =>
+          <div key={key} className={key === 'overdue' && stats.monitoring[key] ? 'urgent' : ''}>
+            <strong>{stats.monitoring[key]}</strong>{label}
+          </div>)}
+      </div>}
       {preview ? (
         <div className="identity">
           <small>

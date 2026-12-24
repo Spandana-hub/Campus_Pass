@@ -35,6 +35,7 @@ const schema = new mongoose.Schema(
         return this.role !== 'warden' || value.length > 0
       },
     },
+    returnEmails: { type: Boolean, default: false },
     isEmailVerified: { type: Boolean, default: false },
     version: { type: Number, default: 0 },
   },

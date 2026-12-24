@@ -205,6 +205,10 @@ test('outpass workflow, scopes and concurrent writes', async (t) => {
   assert.equal(saved.audit.filter((a) => a.action === 'qr_verified').length, 2)
   const stats = (await guard('guard/summary')).data
   assert.equal(stats.count, 2)
+  assert.equal(stats.monitoring.exits, 1)
+  assert.equal(stats.monitoring.entries, 1)
+  assert.equal(stats.monitoring.late, 1)
+  assert.equal(stats.monitoring.outside, 0)
   assert.ok(stats.failures.length)
   await t.test(
     'report accuracy, privacy, filtering and pagination',

@@ -4,6 +4,7 @@ COPY client/package*.json ./
 RUN npm ci
 COPY client/index.html ./
 COPY client/src ./src
+COPY client/public ./public
 RUN npm run build -- --mode cloud --outDir dist-cloud
 
 FROM node:24-bookworm-slim

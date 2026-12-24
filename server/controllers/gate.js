@@ -217,7 +217,28 @@ export async function summary({ user }, res) {
     .sort({ createdAt: -1 })
     .limit(5)
     .select('reason createdAt')
+  const now = new Date()
+  const dayStart = new Date(Math.floor((+now + 19800000) / 86400000) * 86400000 - 19800000)
+  const [outside, today] = await Promise.all([
+    Outpass.find({ movementStatus: 'outside' }).select('returnDate').lean(),
+    Outpass.aggregate([
+      { $match: { 'movements.timestamp': { $gte: dayStart } } },
+      { $unwind: '$movements' },
+      { $match: { 'movements.timestamp': { $gte: dayStart } } },
+      { $group: { _id: '$movements.movementType', count: { $sum: 1 },
+        late: { $sum: { $cond: ['$movements.isLateReturn', 1, 0] } } } },
+    ]),
+  ])
+  const entry = today.find(row => row._id === 'entry')
   res.json({
+    monitoring: {
+      outside: outside.length,
+      dueSoon: outside.filter(p => p.returnDate > now && p.returnDate - now <= 1800000).length,
+      overdue: outside.filter(p => p.returnDate <= now).length,
+      exits: today.find(row => row._id === 'exit')?.count ?? 0,
+      entries: entry?.count ?? 0,
+      late: entry?.late ?? 0,
+    },
     count: summary.total[0]?.value ?? 0,
     recent: summary.recent,
     failures,

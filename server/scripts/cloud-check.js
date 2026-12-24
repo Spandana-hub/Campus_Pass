@@ -69,6 +69,13 @@ test('cloud demo behind simulated HTTPS ingress', { timeout: 60000 }, async t =>
   }
   assert.equal((await call('/api/health')).status, 200)
   assert.match((await call('/login')).body, /id="root"/)
+  assert.match((await call('/sw.js')).headers['content-type'], /javascript/)
+  assert.equal((await call('/api/jobs/deadlines', {})).status, 404)
+  process.env.DEADLINE_JOB_KEY = randomUUID()
+  assert.equal((await call('/api/jobs/deadlines', {})).status, 403)
+  assert.equal((await call('/api/jobs/deadlines', {}, {
+    authorization: 'Bearer ' + process.env.DEADLINE_JOB_KEY,
+  })).status, 204)
   assert.equal((await call('/login', null, { 'x-forwarded-proto': 'http' })).status, 403)
   assert.equal((await call('/login', null, { host: 'other.test' })).status, 403)
   assert.equal((await call('/api/auth/me')).status, 401)
@@ -106,7 +113,14 @@ test('cloud demo behind simulated HTTPS ingress', { timeout: 60000 }, async t =>
   const next = randomUUID()
   assert.equal((await call('/api/auth/reset-password', { email, code: code(),
     password: next, confirmPassword: next })).status, 200)
-  assert.equal((await call('/api/auth/login', { email, password: next, role: 'student' })).status, 200)
+  const owner = await call('/api/auth/login', { email, password: next, role: 'student' })
+  assert.equal(owner.status, 200)
+  const auth = { cookie: owner.headers['set-cookie'][0].split(';')[0] }
+  assert.equal(JSON.parse((await call('/api/alerts', null, auth)).body).emailEnabled, false)
+  for (const enabled of [true, false]) {
+    assert.equal((await call('/api/alerts/email', { enabled }, auth)).status, 200)
+    assert.equal(JSON.parse((await call('/api/alerts', null, auth)).body).emailEnabled, enabled)
+  }
   const login = '/api/auth/login'
   const body = { email: 'student@campuspass.test', password: randomUUID(), role: 'student' }
   const student = await User.create({ name: 'Demo', email: body.email, role: body.role, hostel: 'GH3',
@@ -122,6 +136,7 @@ test('cloud demo behind simulated HTTPS ingress', { timeout: 60000 }, async t =>
   const session = response.headers['set-cookie'][0]
   for (const flag of ['Secure', 'HttpOnly', 'SameSite=Strict']) assert.ok(session.includes(flag))
   const cookie = session.split(';')[0]
+  assert.equal((await call('/api/alerts/email', { enabled: true }, { cookie })).status, 403)
   assert.equal((await call('/api/auth/portal/warden', null, { cookie })).status, 403)
   async function socket(origin, event) {
     const client = io('http://127.0.0.1:' + port, { extraHeaders: { ...headers, origin, cookie },

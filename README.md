@@ -1,5 +1,7 @@
 # CampusPass
 
+[Phase 9 return reminders and alert settings](ALERTS.md)
+
 [Cloud demo preparation and test instructions](CLOUD.md) cover the separate Render build with restricted Brevo delivery. The instructions below describe local development and private phone access.
 
 CampusPass is a local MERN portfolio project for managing hostel leave. It replaces a paper approval slip with a request, a recorded warden decision and two one-time gate checks. A warden can answer two different questions at a glance — who has permission to leave, and who is actually outside?

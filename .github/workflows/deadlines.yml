@@ -1,0 +1,21 @@
+name: Check CampusPass deadlines
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '*/5 * * * *'
+permissions: {}
+concurrency: campuspass-deadlines
+jobs:
+  check:
+    if: vars.ENABLE_DEADLINE_CHECKS == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check due passes
+        env:
+          JOB_KEY: ${{ secrets.DEADLINE_JOB_KEY }}
+        run: |
+          test -n "$JOB_KEY"
+          curl --fail --silent --show-error --max-time 90 --retry 1 \
+            --request POST --header "Authorization: Bearer $JOB_KEY" \
+            https://campuspass-3uki.onrender.com/api/jobs/deadlines

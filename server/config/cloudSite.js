@@ -20,6 +20,7 @@ export function installCloudSite(app) {
       return res.sendStatus(403)
     next()
   })
+  app.get(['/sw.js', '/manifest.webmanifest'], express.static(fileURLToPath(root), { maxAge: 0 }))
   app.use('/assets', express.static(fileURLToPath(new URL('assets/', root)), {
     immutable: true, maxAge: '1y', fallthrough: false,
   }))
