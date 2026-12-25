@@ -1,6 +1,9 @@
 name: Check CampusPass deadlines
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/deadlines.yml']
   schedule:
     - cron: '*/5 * * * *'
 permissions: {}
@@ -9,13 +12,48 @@ jobs:
   check:
     if: vars.ENABLE_DEADLINE_CHECKS == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
-      - name: Check due passes
+      - name: Wait for CampusPass and check due passes
         env:
           JOB_KEY: ${{ secrets.DEADLINE_JOB_KEY }}
         run: |
-          test -n "$JOB_KEY"
-          curl --fail --silent --show-error --max-time 90 --retry 1 \
-            --request POST --header "Authorization: Bearer $JOB_KEY" \
-            https://campuspass-3uki.onrender.com/api/jobs/deadlines
+          node --input-type=module <<'JS'
+          import { setTimeout as sleep } from 'node:timers/promises'
+
+          const base = 'https://campuspass-3uki.onrender.com/api/'
+          const key = process.env.JOB_KEY
+          if (!key) throw new Error('Missing DEADLINE_JOB_KEY')
+
+          async function request(path, options, timeout, delays) {
+            for (const [attempt, delay] of [0, ...delays].entries()) {
+              if (delay) await sleep(delay * 1000)
+              let response
+              try {
+                response = await fetch(base + path, {
+                  ...options, redirect: 'manual', signal: AbortSignal.timeout(timeout)
+                })
+              } catch {
+                console.log(path, 'network error or timeout, attempt', attempt + 1)
+                continue
+              }
+              const status = response.status
+              console.log(path, 'attempt', attempt + 1, 'HTTP', status)
+              if (path === 'health' && status === 200) {
+                const health = await response.json().catch(() => null)
+                if (health?.api === 'online' && health.database === 'connected') return
+                console.log('Waiting for API and database readiness')
+              } else if (path === 'jobs/deadlines' && status === 204) {
+                return
+              } else if (![408, 429, 500, 502, 503, 504].includes(status)) {
+                throw new Error(path + ' unexpected HTTP ' + status)
+              }
+            }
+            throw new Error(path + ' failed after all attempts')
+          }
+
+          await request('health', {}, 12000, [5, 10, 20, 30, 30])
+          await request('jobs/deadlines', {
+            method: 'POST', headers: { Authorization: 'Bearer ' + key }
+          }, 30000, [5, 10])
+          JS
